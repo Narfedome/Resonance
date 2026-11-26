@@ -239,14 +239,13 @@
         <Border Grid.Row="2" ZIndex="5" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,2,4"
                 WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 28"
                 BackgroundColor="{DynamicResource AppSurface}"
-                IsVisible="{Binding ShowFreeformButton}"
-                ToolTipProperties.Text="{Binding ReturnFromFreeformLabel}"
-                SemanticProperties.Description="{Binding ReturnFromFreeformLabel}">
+                ToolTipProperties.Text="{loc:Loc FreeScenesButton}"
+                SemanticProperties.Description="{loc:Loc FreeScenesButton}">
             <Border.Shadow>
                 <Shadow Brush="Black" Opacity="0.45" Radius="10" Offset="0,4"/>
             </Border.Shadow>
             <Border.GestureRecognizers>
-                <TapGestureRecognizer Command="{Binding ToggleFreeformCommand}"/>
+                <TapGestureRecognizer Command="{Binding OpenFreeSceneMenuCommand}"/>
             </Border.GestureRecognizers>
             <Border.Behaviors>
                 <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.MixerFreeformKey}"/>
@@ -254,11 +253,6 @@
             <Grid>
                 <Label Text="{x:Static icons:RpgFont.RaCampfire}" FontFamily="RpgAwesome" FontSize="26"
                        TextColor="{DynamicResource AppAccent}"
-                       IsVisible="{Binding IsFreeformActive, Converter={StaticResource InverseBoolConverter}}"
-                       HorizontalOptions="Center" VerticalOptions="Center"/>
-                <Label Text="{x:Static icons:SolidFont.Reply}" FontFamily="FontSolid" FontSize="22"
-                       TextColor="{DynamicResource AppAccent}"
-                       IsVisible="{Binding IsFreeformActive}"
                        HorizontalOptions="Center" VerticalOptions="Center"/>
             </Grid>
         </Border>

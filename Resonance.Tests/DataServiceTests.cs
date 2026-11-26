@@ -252,6 +252,72 @@ public class SceneDataServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task GetFreeScenes_CreatesTheFirstOne_WhenNoneExist()
+    {
+        var scenes = await Service.GetFreeScenesAsync();
+
+        var only = Assert.Single(scenes);
+        Assert.Equal(SceneDataService.FreeformDefaultTitle, only.Title);
+        Assert.True(only.IsFree);
+        Assert.Equal(only.Id, (await Service.GetOrCreateOrphanSceneAsync()).Id);
+    }
+
+    [Fact]
+    public async Task CreateFreeScene_KeepsIconAndFavorite_AndGoesLast()
+    {
+        var first = await Service.GetOrCreateOrphanSceneAsync();
+
+        var market = await Service.CreateFreeSceneAsync("Marché animé", "market", isFavorite: true);
+        var draft = await Service.CreateFreeSceneAsync("Brouillon", "quill", isFavorite: false);
+
+        var scenes = await Service.GetFreeScenesAsync();
+        Assert.Equal(new[] { first.Id, market.Id, draft.Id }, scenes.Select(s => s.Id));
+
+        var reread = scenes[1];
+        Assert.Equal("Marché animé", reread.Title);
+        Assert.Equal("market", reread.Icon);
+        Assert.True(reread.IsFavorite);
+        Assert.False(scenes[2].IsFavorite);
+
+        // Jamais visibles comme scènes d'un chapitre réel.
+        Assert.All(scenes, s => Assert.Equal(SceneDataService.OrphanSceneSessionId, s.SessionId));
+    }
+
+    [Fact]
+    public async Task SaveScene_PersistsFavoriteAndIconChanges()
+    {
+        var scene = await Service.CreateFreeSceneAsync("Combat", "swords", isFavorite: false);
+
+        scene.IsFavorite = true;
+        scene.Icon = "dragon";
+        scene.Title = "Combat final";
+        await Service.SaveSceneAsync(scene);
+
+        var reread = (await Service.GetFreeScenesAsync()).Single(s => s.Id == scene.Id);
+        Assert.True(reread.IsFavorite);
+        Assert.Equal("dragon", reread.Icon);
+        Assert.Equal("Combat final", reread.Title);
+    }
+
+    [Fact]
+    public async Task GetSceneTrackKindCounts_SplitsLoopsAndOneShots()
+    {
+        var scene = await Service.CreateFreeSceneAsync("Repos au camp", "campfire", isFavorite: true);
+        await Db.Connection.InsertAllAsync(new[]
+        {
+            new SceneTrackEntity { SceneId = scene.Id, TrackId = 1, IsOneShot = false },
+            new SceneTrackEntity { SceneId = scene.Id, TrackId = 2, IsOneShot = false },
+            new SceneTrackEntity { SceneId = scene.Id, TrackId = 3, IsOneShot = true },
+            new SceneTrackEntity { SceneId = scene.Id + 1, TrackId = 4, IsOneShot = true },
+        });
+
+        var (loops, oneShots) = await Service.GetSceneTrackKindCountsAsync(scene.Id);
+
+        Assert.Equal(2, loops);
+        Assert.Equal(1, oneShots);
+    }
+
+    [Fact]
     public async Task ReorderScenes_AssignsPositionsInGivenOrder_AndSkipsUnknownIds()
     {
         var a = new Scene { SessionId = 1, Title = "A" };

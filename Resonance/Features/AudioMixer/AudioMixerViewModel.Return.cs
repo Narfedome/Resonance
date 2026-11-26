@@ -3,9 +3,9 @@ using Resonance.Models;
 
 namespace Resonance.Features.AudioMixer
 {
-    // Retour de la scène libre vers la scène de campagne qu'on a quittée pour y aller : le bouton
-    // flottant de la scène libre devient alors une flèche de retour, au lieu de laisser chercher
-    // soi-même chapitre et scène dans le sélecteur.
+    // Retour de la scène libre vers la scène de campagne qu'on a quittée pour y aller : proposé en
+    // tête du menu du feu de camp et par la pastille « ↩ » de l'en-tête de la scène libre, au lieu de
+    // laisser chercher soi-même chapitre et scène dans le sélecteur.
     public partial class AudioMixerViewModel
     {
         private Session? _returnSession;
@@ -14,14 +14,19 @@ namespace Resonance.Features.AudioMixer
         /// <summary>En scène libre, avec une scène de campagne où revenir.</summary>
         public bool CanReturnFromFreeform => IsFreeformActive && _returnScene != null && _returnSession != null;
 
-        /// <summary>Bouton flottant visible : aller en scène libre, ou en revenir.</summary>
-        public bool ShowFreeformButton => !IsFreeformActive || CanReturnFromFreeform;
-
-        /// <summary>Infobulle et description du bouton : aller en scène libre, ou revenir à la scène (nommée).</summary>
+        /// <summary>Libellé du retour : « Revenir à « Salle commune » ».</summary>
         public string ReturnFromFreeformLabel =>
-            CanReturnFromFreeform ? string.Format(Loc["MixerReturnToScene"], _returnScene!.Title) : Loc["MixerFreeform"];
+            CanReturnFromFreeform ? string.Format(Loc["MixerReturnToScene"], _returnScene!.Title) : string.Empty;
 
-        partial void OnIsFreeformActiveChanged(bool value) => NotifyReturnChanged();
+        /// <summary>Nom seul de la scène de campagne où revenir (pastille de l'en-tête).</summary>
+        public string ReturnSceneTitle => _returnScene?.Title ?? string.Empty;
+
+        partial void OnIsFreeformActiveChanged(bool value)
+        {
+            if (!value)
+                ActiveFreeScene = null;
+            NotifyReturnChanged();
+        }
 
         private void RememberReturnScene(Session? session, Scene? scene)
         {
@@ -33,20 +38,11 @@ namespace Resonance.Features.AudioMixer
         private void NotifyReturnChanged()
         {
             OnPropertyChanged(nameof(CanReturnFromFreeform));
-            OnPropertyChanged(nameof(ShowFreeformButton));
             OnPropertyChanged(nameof(ReturnFromFreeformLabel));
+            OnPropertyChanged(nameof(ReturnSceneTitle));
         }
 
-        // Un seul bouton, deux rôles selon où l'on est.
         [RelayCommand]
-        private async Task ToggleFreeform()
-        {
-            if (CanReturnFromFreeform)
-                await ReturnFromFreeform();
-            else if (!IsFreeformActive)
-                await SelectFreeformScene();
-        }
-
         private async Task ReturnFromFreeform()
         {
             if (_returnSession is not Session session || _returnScene is not Scene scene)

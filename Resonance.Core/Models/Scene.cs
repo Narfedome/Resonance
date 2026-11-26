@@ -16,5 +16,15 @@ namespace Resonance.Models
 
         [ObservableProperty]
         private ObservableCollection<SceneTrack> tracks = new();
+
+        // Scènes libres seulement (cf. SceneEntity.Icon / IsFavorite).
+        [ObservableProperty]
+        private string icon = string.Empty;
+
+        [ObservableProperty]
+        private bool isFavorite;
+
+        /// <summary>Scène libre : hors de toute campagne (cf. SceneDataService.OrphanSceneSessionId).</summary>
+        public bool IsFree => SessionId == 0;
     }
 }

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:system="clr-namespace:System;assembly=mscorlib"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               xmlns:local="clr-namespace:Resonance.Features.AudioMixer.FreeScenes"
+               x:TypeArguments="system:Int32"
+               x:Class="Resonance.Features.AudioMixer.FreeScenes.FreeSceneMenuDialog"
+               x:DataType="local:FreeSceneMenuViewModel"
+               BackgroundColor="Transparent"
+               Padding="0"
+               HorizontalOptions="End"
+               VerticalOptions="End"
+               Margin="{OnPlatform Default='0,0,12,132', WinUI='0,0,16,84'}">
+    <!-- Ancré en bas à droite, juste au-dessus du bouton feu de camp qui l'ouvre : le menu « sort »
+         du bouton (maquettes P04/P09) au lieu d'apparaître au centre de l'écran. -->
+    <Border Style="{StaticResource DialogCardBorderStyle}" WidthRequest="280" Padding="6">
+        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="local:FreeSceneMenuEntry">
+                    <Grid ColumnDefinitions="40,*,auto" ColumnSpacing="8" Padding="10,0" MinimumHeightRequest="48"
+                          SemanticProperties.Description="{Binding Label}">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type local:FreeSceneMenuViewModel}}, Path=SelectCommand}"
+                                                  CommandParameter="{Binding .}"/>
+                        </Grid.GestureRecognizers>
+                        <Label Text="{Binding Glyph}" FontFamily="{Binding IconFont}" FontSize="20"
+                               TextColor="{DynamicResource AppAccent}"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="{Binding Label}" VerticalOptions="Center"
+                               TextColor="{DynamicResource AppText}" Style="{StaticResource TruncatedLabelStyle}"/>
+                        <!-- La scène libre en cours : un point doré, pas de bouton (on y est déjà). -->
+                        <Ellipse Grid.Column="2" WidthRequest="8" HeightRequest="8" VerticalOptions="Center"
+                                 Fill="{DynamicResource AppAccent}" IsVisible="{Binding IsActive}"/>
+                    </Grid>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>

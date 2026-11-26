@@ -15,5 +15,11 @@ namespace Resonance.Data.Entities
         public string Title { get; set; } = string.Empty;
 
         public int Position { get; set; }
+
+        // Scènes libres (SessionId = 0) uniquement : icône choisie à la création (clé de
+        // FreeSceneIcons côté appli) et étoile "favorite" (raccourci du bouton feu de camp du mixeur).
+        public string Icon { get; set; } = string.Empty;
+
+        public bool IsFavorite { get; set; }
     }
 }
