@@ -40,24 +40,30 @@
                         SelectionMode="None">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="local:CategoryRowItem">
-                            <!-- Padding sur ce Grid englobant (pas Margin sur le Border racine) : même bug
-                         Windows que CampaignPage (cf. son commentaire sur SessionTemplate/CampaignTemplate)
-                         - le Margin de la racine d'un DataTemplate de CollectionView n'est pas fiable
-                         sur Windows, la ligne suivante n'était donc jamais réellement espacée. -->
-                            <Grid Padding="0,0,0,8">
-                                <Border Style="{StaticResource RowBorderStyle}">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:CategoryListViewModel}}, Path=SelectCategoryCommand}"
-                                            CommandParameter="{Binding .}"/>
-                                    </Border.GestureRecognizers>
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="Stroke" Value="{DynamicResource AppAccent}"/>
+                            <!-- Ligne simple soulignée d'un trait fin, comme les campagnes : plus de carte
+                                 encadrée. Sélectionnée, elle prend la barre dorée à gauche et son nom passe
+                                 en doré (cf. CampaignPage, SelectionMarkerStyle). -->
+                            <Grid ColumnDefinitions="4,20,*" ColumnSpacing="10" Padding="6,0" MinimumHeightRequest="52"
+                                  AutomationId="CategoryRow">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type local:CategoryListViewModel}}, Path=SelectCategoryCommand}"
+                                        CommandParameter="{Binding .}"/>
+                                </Grid.GestureRecognizers>
+                                <BoxView Grid.Column="0" Margin="0,8" Color="{DynamicResource AppAccent}" IsVisible="{Binding IsSelected}"/>
+                                <Label Grid.Column="1" Text="{x:Static icons:SolidFont.Tag}" FontFamily="FontSolid"
+                                       FontSize="{OnIdiom Default=14, Desktop=12}" VerticalOptions="Center"
+                                       TextColor="{DynamicResource AppAccent}"/>
+                                <Label Grid.Column="2" Text="{Binding Name}" FontSize="{DynamicResource AppFontSizeSectionTitle}"
+                                       VerticalOptions="Center" Style="{StaticResource TruncatedLabelStyle}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="TextColor" Value="{DynamicResource AppAccent}"/>
                                         </DataTrigger>
-                                    </Border.Triggers>
-                                    <Label Text="{Binding Name}" FontSize="{DynamicResource AppFontSizeSectionTitle}" VerticalOptions="Center" Style="{StaticResource TruncatedLabelStyle}"/>
-                                </Border>
+                                    </Label.Triggers>
+                                </Label>
+                                <BoxView Grid.ColumnSpan="3" HeightRequest="1" VerticalOptions="End"
+                                         Color="{DynamicResource AppBorder}" InputTransparent="True"/>
                             </Grid>
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
