@@ -51,7 +51,7 @@
                 <onboarding:OnboardingTargetBehavior Key="{x:Static services:AppTourService.MixerTabsKey}"/>
             </Border.Behaviors>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                <Border Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 9"
+                <Border Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 9" AutomationId="MixerAmbiencesTab"
                         BackgroundColor="Transparent" MinimumHeightRequest="{DynamicResource AppMinTouchTarget}">
                     <Border.Triggers>
                         <DataTrigger TargetType="Border" Binding="{Binding IsEffectsTab}" Value="False">
@@ -81,7 +81,7 @@
                                  IsVisible="{Binding ShowAmbiencePlayingDot}"/>
                     </HorizontalStackLayout>
                 </Border>
-                <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 9"
+                <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 9" AutomationId="MixerEffectsTab"
                         BackgroundColor="Transparent" MinimumHeightRequest="{DynamicResource AppMinTouchTarget}">
                     <Border.Triggers>
                         <DataTrigger TargetType="Border" Binding="{Binding IsEffectsTab}" Value="True">

@@ -9,7 +9,7 @@ namespace Plugin.Maui.Onboarding.Internals;
 /// Ajout Resonance : l'original ne gardait qu'un élément par clé (le dernier attaché). Une même clé peut
 /// pourtant être portée par plusieurs éléments vivants - une ligne de liste répétée par son gabarit, ou
 /// une vue réutilisée par une autre page encore en mémoire (Bibliothèque / sélecteur de pistes). On garde
-/// donc tous les candidats et <see cref="TryGet"/> préfère le plus récent qui est visible sur la page
+/// donc tous les candidats et <see cref="TryGet"/> préfère le premier qui est visible sur la page
 /// actuellement affichée par le Shell.
 /// </remarks>
 public static class OnboardingTargetRegistry
@@ -41,14 +41,17 @@ public static class OnboardingTargetRegistry
         if (list.Count == 0)
             return false;
 
+        // Parmi les éléments visibles sur la page affichée, le PREMIER enregistré : pour une liste
+        // répétée par son gabarit (tranches du mixeur, lignes), c'est le premier élément - la visite
+        // montrait sinon la dernière tranche. Hors page affichée, repli sur le plus récent.
         Page? currentPage = Shell.Current?.CurrentPage;
         VisualElement? fallback = null;
-        for (int i = list.Count - 1; i >= 0; i--)
+        foreach (WeakReference<VisualElement> reference in list)
         {
-            if (!list[i].TryGetTarget(out VisualElement? candidate))
+            if (!reference.TryGetTarget(out VisualElement? candidate))
                 continue;
 
-            fallback ??= candidate;
+            fallback = candidate;
             if (IsShownOn(candidate, currentPage))
             {
                 element = candidate;

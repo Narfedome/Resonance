@@ -54,6 +54,14 @@ public partial class AudioMixerPage : ContentPage
                 FlexLayout.SetBasis(pad, padBasis);
         };
 
+        // Nouvelle scène : les tranches et les pads repartent du début, au lieu de garder le
+        // défilement de la scène précédente (on arrivait au milieu de la nouvelle liste).
+        _vm.SceneChanged += () => Dispatcher.Dispatch(async () =>
+        {
+            await AmbienceScroll.ScrollToAsync(0, 0, animated: false);
+            await EffectsScroll.ScrollToAsync(0, 0, animated: false);
+        });
+
         _vm.PropertyChanged += (_, e) =>
         {
             // IsEffectsTab : le canal sélectionné vient de changer de famille (et l'onglet l'a suivi).

@@ -80,6 +80,28 @@ public class MixerScenarios
         return ChannelNames(app);
     }
 
-    private static List<string> ChannelNames(AppSession app) =>
-        app.All("MixerChannelTrackName").Select(AppSession.TextOf).ToList();
+    /// <summary>
+    /// Noms des canaux des deux onglets du mixeur : sur téléphone, seul l'onglet affiché (ambiances ou
+    /// effets) est dans l'arbre d'accessibilité. On lit les ambiances, puis les effets, et on revient
+    /// sur les ambiances. Sans onglets (grand écran, côte à côte), une seule lecture suffit.
+    /// </summary>
+    private static List<string> ChannelNames(AppSession app)
+    {
+        static List<string> Visible(AppSession a) => a.All("MixerChannelTrackName").Select(AppSession.TextOf).ToList();
+
+        if (!app.Exists("MixerEffectsTab"))
+            return Visible(app);
+
+        app.Tap("MixerAmbiencesTab");
+        AppSession.Pause();
+        var names = Visible(app);
+
+        app.Tap("MixerEffectsTab");
+        AppSession.Pause();
+        names.AddRange(Visible(app));
+
+        app.Tap("MixerAmbiencesTab");
+        AppSession.Pause();
+        return names;
+    }
 }
