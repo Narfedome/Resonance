@@ -10,7 +10,7 @@
                x:DataType="local:FreeScenesViewModel"
                BackgroundColor="Transparent"
                Padding="0">
-    <Border Style="{StaticResource DialogCardBorderStyle}" WidthRequest="{OnIdiom Default=340, Desktop=420}">
+    <Border x:Name="Card" Style="{StaticResource DialogCardBorderStyle}" WidthRequest="{OnIdiom Default=340, Desktop=420}">
         <VerticalStackLayout Spacing="12">
             <Label Text="{loc:Loc FreeScenesTitle}" FontAttributes="Bold"
                    FontSize="{DynamicResource AppFontSizeSectionTitle}" TextColor="{DynamicResource AppText}"/>
@@ -23,14 +23,14 @@
                         <DataTemplate x:DataType="local:FreeSceneItem">
                             <!-- Une ligne par scène, séparées d'un trait fin : icône, nom et contenu,
                                  étoile favorite, puis « Lancer » (absent pour la scène en cours). -->
-                            <Grid x:Name="RowRoot" ColumnDefinitions="36,*,44,auto" ColumnSpacing="8"
+                            <Grid x:Name="RowRoot" ColumnDefinitions="36,*,44,96" ColumnSpacing="8"
                                   Padding="0,8" MinimumHeightRequest="56" AutomationId="FreeSceneRow">
-                                <!-- Appui long : sur une couche SOUS le contenu de la ligne. Posée sur la
+                                <!-- Appui long (les behaviors n'ont pas d'ancêtres pour RelativeSource : la commande passe par x:Reference Card) : sur une couche SOUS le contenu de la ligne. Posée sur la
                                      ligne elle-même, la TouchBehavior avalerait les taps de l'étoile et
                                      de « Lancer » (constaté sur la tuile de la Bibliothèque). -->
                                 <ContentView Grid.ColumnSpan="4" BackgroundColor="Transparent">
                                     <ContentView.Behaviors>
-                                        <toolkit:TouchBehavior LongPressCommand="{Binding Source={RelativeSource AncestorType={x:Type local:FreeScenesViewModel}}, Path=ManageCommand}"
+                                        <toolkit:TouchBehavior LongPressCommand="{Binding Source={x:Reference Card}, Path=BindingContext.ManageCommand}"
                                                                LongPressCommandParameter="{Binding Source={x:Reference RowRoot}, Path=BindingContext}"/>
                                     </ContentView.Behaviors>
                                 </ContentView>

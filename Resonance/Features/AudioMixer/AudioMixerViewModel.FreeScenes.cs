@@ -18,6 +18,7 @@ namespace Resonance.Features.AudioMixer
         [NotifyPropertyChangedFor(nameof(ActiveFreeSceneGlyph))]
         [NotifyPropertyChangedFor(nameof(ActiveFreeSceneTitle))]
         [NotifyPropertyChangedFor(nameof(ActiveFreeSceneIsFavorite))]
+        [NotifyPropertyChangedFor(nameof(ShowFreeSceneKindLabel))]
         private Scene? activeFreeScene;
 
         public string ActiveFreeSceneGlyph => FreeSceneIcons.GlyphFor(ActiveFreeScene?.Icon);
@@ -26,6 +27,9 @@ namespace Resonance.Features.AudioMixer
             ActiveFreeScene != null ? FreeSceneItem.DisplayTitleOf(ActiveFreeScene) : Loc["MixerFreeform"];
 
         public bool ActiveFreeSceneIsFavorite => ActiveFreeScene?.IsFavorite == true;
+
+        /// <summary>Sous-titre « Scène libre » : inutile sous une scène qui porte déjà ce nom.</summary>
+        public bool ShowFreeSceneKindLabel => ActiveFreeSceneTitle != Loc["MixerFreeform"];
 
         /// <summary>Scène libre ouverte par défaut : la dernière utilisée, sinon la première.</summary>
         private async Task<Scene> ResolveDefaultFreeSceneAsync()
@@ -113,6 +117,7 @@ namespace Resonance.Features.AudioMixer
             OnPropertyChanged(nameof(ActiveFreeSceneGlyph));
             OnPropertyChanged(nameof(ActiveFreeSceneTitle));
             OnPropertyChanged(nameof(ActiveFreeSceneIsFavorite));
+            OnPropertyChanged(nameof(ShowFreeSceneKindLabel));
         }
 
         /// <summary>Étoile de l'en-tête : met ou retire la scène libre en cours des favorites.</summary>

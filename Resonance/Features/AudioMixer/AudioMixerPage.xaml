@@ -133,13 +133,42 @@
         <Grid x:Name="ChannelsArea" Grid.Row="2" ColumnSpacing="12"
               IsEnabled="{Binding Loading.IsLoading, Converter={StaticResource InverseBoolConverter}}">
 
+            <!-- Scène libre vide (maquette P06) : au lieu de deux colonnes muettes, une carte qui dit
+                 quoi faire, avec le même ajout que le « + » des ambiances. Toutes les colonnes. -->
+            <Border Grid.ColumnSpan="3" ZIndex="4" IsVisible="{Binding ShowFreeSceneEmpty}"
+                    Style="{StaticResource SectionCardBorderStyle}" WidthRequest="320"
+                    HorizontalOptions="Center" VerticalOptions="Center" AutomationId="FreeSceneEmptyCard">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding ActiveFreeSceneGlyph}" FontFamily="RpgAwesome" FontSize="34"
+                           TextColor="{DynamicResource AppAccent}" HorizontalOptions="Center"/>
+                    <Label Text="{loc:Loc FreeSceneEmptyTitle}" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                           FontSize="{DynamicResource AppFontSizeSectionTitle}" TextColor="{DynamicResource AppText}"/>
+                    <Label Text="{loc:Loc FreeSceneEmptyBody}" HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource AppTextMuted}"/>
+                    <Button Text="{loc:Loc FreeSceneEmptyAdd}" Command="{Binding AddAmbienceCommand}"
+                            HorizontalOptions="Center" Margin="0,6,0,0" AutomationId="FreeSceneEmptyAdd"/>
+                </VerticalStackLayout>
+            </Border>
+
             <!-- Trait vertical entre les deux colonnes (côte à côte seulement, cf. code-behind). -->
             <BoxView x:Name="ColumnDivider" WidthRequest="1" Margin="0,4,0,8"
-                     Color="{DynamicResource AppBorder}" IsVisible="{Binding IsSideBySide}"/>
+                     Color="{DynamicResource AppBorder}" IsVisible="{Binding IsSideBySide}">
+                <BoxView.Triggers>
+                    <DataTrigger TargetType="BoxView" Binding="{Binding ShowFreeSceneEmpty}" Value="True">
+                        <Setter Property="IsVisible" Value="False"/>
+                    </DataTrigger>
+                </BoxView.Triggers>
+            </BoxView>
 
             <!-- Ambiances et musiques : tranches de console côte à côte, qui défilent
                  horizontalement au-delà de ce que montre l'écran. -->
             <Grid x:Name="AmbiencePanel" RowDefinitions="auto,*" IsVisible="{Binding ShowAmbiences}">
+                <Grid.Triggers>
+                    <!-- Scène libre vide : la carte « prête, mais vide » remplace la colonne. -->
+                    <DataTrigger TargetType="Grid" Binding="{Binding ShowFreeSceneEmpty}" Value="True">
+                        <Setter Property="IsVisible" Value="False"/>
+                    </DataTrigger>
+                </Grid.Triggers>
                 <!-- Titre de colonne (côte à côte seulement), souligné d'un trait fin. -->
                 <VerticalStackLayout Grid.Row="0" IsVisible="{Binding IsSideBySide}" Spacing="4" Margin="0,0,0,8">
                     <Label Text="{loc:Loc MixerTabAmbiences}" Style="{StaticResource MixerSectionTitleStyle}"/>
@@ -194,6 +223,12 @@
             <!-- Effets : pads, sur 2 colonnes (3 sous Windows, cf. code-behind) qui passent à la
                  ligne, suivis du "+" - même raison que pour les tranches (pas de CollectionView). -->
             <Grid x:Name="EffectsPanel" RowDefinitions="auto,*" IsVisible="{Binding ShowEffects}">
+                <Grid.Triggers>
+                    <!-- Scène libre vide : la carte « prête, mais vide » remplace la colonne. -->
+                    <DataTrigger TargetType="Grid" Binding="{Binding ShowFreeSceneEmpty}" Value="True">
+                        <Setter Property="IsVisible" Value="False"/>
+                    </DataTrigger>
+                </Grid.Triggers>
                 <VerticalStackLayout Grid.Row="0" IsVisible="{Binding IsSideBySide}" Spacing="4" Margin="0,0,0,8">
                     <Label Text="{loc:Loc MixerTabEffects}" Style="{StaticResource MixerSectionTitleStyle}"/>
                     <BoxView HeightRequest="1" Color="{DynamicResource AppBorder}"/>

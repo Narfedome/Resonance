@@ -126,7 +126,14 @@ namespace Resonance.Features.AudioMixer
             SelectedChannel = AmbienceChannels.FirstOrDefault() ?? CurrentChannels.FirstOrDefault();
         }
 
-        private void OnCurrentChannelsChanged(object? sender, NotifyCollectionChangedEventArgs e) => SyncChannelGroups();
+        private void OnCurrentChannelsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            SyncChannelGroups();
+            OnPropertyChanged(nameof(ShowFreeSceneEmpty));
+        }
+
+        /// <summary>Scène libre sans aucun canal : carte « La scène est prête, mais vide » (maquette P06).</summary>
+        public bool ShowFreeSceneEmpty => IsFreeformActive && CurrentChannels.Count == 0;
 
         private void OnWatchedChannelChanged(object? sender, PropertyChangedEventArgs e)
         {

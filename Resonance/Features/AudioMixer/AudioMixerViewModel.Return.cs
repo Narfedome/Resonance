@@ -26,6 +26,7 @@ namespace Resonance.Features.AudioMixer
             if (!value)
                 ActiveFreeScene = null;
             NotifyReturnChanged();
+            OnPropertyChanged(nameof(ShowFreeSceneEmpty));
         }
 
         private void RememberReturnScene(Session? session, Scene? scene)
