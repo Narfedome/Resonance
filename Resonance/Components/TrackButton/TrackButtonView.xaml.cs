@@ -63,6 +63,16 @@ public partial class TrackButtonView : ContentView
         SelectCommand?.Execute(CurrentTrack);
     }
 
+    /// <summary>Pochette posée sur une carte (fond AppSurface) : le fond de la pochette vide passe en AppBackground.</summary>
+    public static readonly BindableProperty OnSurfaceProperty =
+        BindableProperty.Create(nameof(OnSurface), typeof(bool), typeof(TrackButtonView), false);
+
+    public bool OnSurface
+    {
+        get => (bool)GetValue(OnSurfaceProperty);
+        set => SetValue(OnSurfaceProperty, value);
+    }
+
     public TrackButtonView()
     {
         InitializeComponent();

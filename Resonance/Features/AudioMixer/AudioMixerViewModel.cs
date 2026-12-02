@@ -497,6 +497,7 @@ namespace Resonance.Features.AudioMixer
 
             _activeScene = scene;
             OnPropertyChanged(nameof(HasActiveScene));
+            SceneChanged?.Invoke();
 
             var sceneTracks = await _sceneDataService.GetSceneTracksAsync(scene.Id);
             // Une piste illisible (fichier corrompu, verrouillé...) est simplement ignorée au lieu
@@ -509,6 +510,9 @@ namespace Resonance.Features.AudioMixer
         // _activeScene) : les boutons "Ajouter" du Mixer se lient à ce flag plutôt que de laisser
         // l'utilisateur découvrir le problème après coup, silencieusement.
         public bool HasActiveScene => _activeScene != null;
+
+        /// <summary>Une autre scène vient d'être chargée : la page remet ses listes de canaux au début.</summary>
+        public event Action? SceneChanged;
 
         /// <summary>
         /// Bascule le Mixer sur la scène orpheline (sans campagne/chapitre parent, cf.

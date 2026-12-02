@@ -25,7 +25,7 @@
                    TextColor="{DynamicResource AppText}"
                    HorizontalOptions="Center"/>
 
-            <components:TrackButtonView CurrentTrack="{Binding Item}" WidthRequest="96" HeightRequest="96" HorizontalOptions="Center"/>
+            <components:TrackButtonView CurrentTrack="{Binding Item}" OnSurface="True" WidthRequest="96" HeightRequest="96" HorizontalOptions="Center"/>
 
             <VerticalStackLayout Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
