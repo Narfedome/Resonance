@@ -703,10 +703,10 @@
     <value>Play every ambience and music, fade everything out, or stop it all at once. The slider next to them sets the master volume without changing each channel&apos;s own volume.</value>
   </data>
   <data name="TourMixerFreeformTitle" xml:space="preserve">
-    <value>Free scene</value>
+    <value>Free scenes</value>
   </data>
   <data name="TourMixerFreeformBody" xml:space="preserve">
-    <value>Switch to a free scene, outside any campaign, to improvise a soundscape. It keeps its channels from one use to the next.</value>
+    <value>The campfire opens your free scenes, outside any campaign: your favorites, a new scene, or all the others. When you come from a campaign scene, it also offers to go back to it.</value>
   </data>
   <data name="TourMixerAddTitle" xml:space="preserve">
     <value>Add a channel</value>
@@ -1195,5 +1195,74 @@
   </data>
   <data name="FeedbackRejected" xml:space="preserve">
     <value>The server refused this message. Your text is still here: check it or try again later.</value>
+  </data>
+  <data name="BtnClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="FreeSceneAll" xml:space="preserve">
+    <value>All my free scenes</value>
+  </data>
+  <data name="FreeSceneCreateButton" xml:space="preserve">
+    <value>Create and open</value>
+  </data>
+  <data name="FreeSceneCreateHint" xml:space="preserve">
+    <value>Outside any campaign: you can replay it in any game.</value>
+  </data>
+  <data name="FreeSceneEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="FreeSceneEditTitle" xml:space="preserve">
+    <value>Edit free scene</value>
+  </data>
+  <data name="FreeSceneFavorite" xml:space="preserve">
+    <value>★ Add to favorites</value>
+  </data>
+  <data name="FreeSceneFavoriteHint" xml:space="preserve">
+    <value>It will show in the campfire menu, in the mixer</value>
+  </data>
+  <data name="FreeSceneFavoriteToggle" xml:space="preserve">
+    <value>Add to or remove from favorites</value>
+  </data>
+  <data name="FreeSceneIconLabel" xml:space="preserve">
+    <value>Icon</value>
+  </data>
+  <data name="FreeSceneNew" xml:space="preserve">
+    <value>New free scene</value>
+  </data>
+  <data name="FreeSceneNewShort" xml:space="preserve">
+    <value>+ New</value>
+  </data>
+  <data name="FreeScenePlaying" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="FreeScenesButton" xml:space="preserve">
+    <value>Free scenes</value>
+  </data>
+  <data name="FreeScenesTitle" xml:space="preserve">
+    <value>My free scenes</value>
+  </data>
+  <data name="FreeScenesSubtitle" xml:space="preserve">
+    <value>Outside any campaign, usable in all your games. The ★ puts them in the campfire menu. Press and hold: edit or delete.</value>
+  </data>
+  <data name="FreeScenesSubtitleDesktop" xml:space="preserve">
+    <value>Outside any campaign, usable in all your games. The ★ puts them in the campfire menu. Right-click or press and hold: edit or delete.</value>
+  </data>
+  <data name="FreeSceneSummaryEmpty" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="FreeSceneSummaryLoops" xml:space="preserve">
+    <value>{0} looping</value>
+  </data>
+  <data name="FreeSceneSummaryOneShots" xml:space="preserve">
+    <value>{0} effect(s)</value>
+  </data>
+  <data name="FreeSceneEmptyTitle" xml:space="preserve">
+    <value>The scene is ready, but empty</value>
+  </data>
+  <data name="FreeSceneEmptyBody" xml:space="preserve">
+    <value>Add ambiences, music or effects from your library.</value>
+  </data>
+  <data name="FreeSceneEmptyAdd" xml:space="preserve">
+    <value>+ Add sounds</value>
   </data>
 </root>

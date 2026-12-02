@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               xmlns:loc="clr-namespace:Resonance.Extensions"
+               xmlns:icons="clr-namespace:Resonance.Resources.Icons"
+               xmlns:local="clr-namespace:Resonance.Features.AudioMixer.FreeScenes"
+               x:TypeArguments="local:FreeScenesChoice"
+               x:Class="Resonance.Features.AudioMixer.FreeScenes.FreeScenesDialog"
+               x:DataType="local:FreeScenesViewModel"
+               BackgroundColor="Transparent"
+               Padding="0">
+    <Border x:Name="Card" Style="{StaticResource DialogCardBorderStyle}" WidthRequest="{OnIdiom Default=340, Desktop=420}">
+        <VerticalStackLayout Spacing="12">
+            <Label Text="{loc:Loc FreeScenesTitle}" FontAttributes="Bold"
+                   FontSize="{DynamicResource AppFontSizeSectionTitle}" TextColor="{DynamicResource AppText}"/>
+            <Label Text="{OnIdiom Default={loc:Loc FreeScenesSubtitle}, Desktop={loc:Loc FreeScenesSubtitleDesktop}}"
+                   FontSize="{OnIdiom Default=13, Desktop=11}" TextColor="{DynamicResource AppTextMuted}"/>
+
+            <ScrollView x:Name="ListScroll" VerticalOptions="Start">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:FreeSceneItem">
+                            <!-- Une ligne par scène, séparées d'un trait fin : icône, nom et contenu,
+                                 étoile favorite, puis « Lancer » (absent pour la scène en cours). -->
+                            <Grid x:Name="RowRoot" ColumnDefinitions="36,*,44,96" ColumnSpacing="8"
+                                  Padding="0,8" MinimumHeightRequest="56" AutomationId="FreeSceneRow">
+                                <!-- Appui long (les behaviors n'ont pas d'ancêtres pour RelativeSource : la commande passe par x:Reference Card) : sur une couche SOUS le contenu de la ligne. Posée sur la
+                                     ligne elle-même, la TouchBehavior avalerait les taps de l'étoile et
+                                     de « Lancer » (constaté sur la tuile de la Bibliothèque). -->
+                                <ContentView Grid.ColumnSpan="4" BackgroundColor="Transparent">
+                                    <ContentView.Behaviors>
+                                        <toolkit:TouchBehavior LongPressCommand="{Binding Source={x:Reference Card}, Path=BindingContext.ManageCommand}"
+                                                               LongPressCommandParameter="{Binding Source={x:Reference RowRoot}, Path=BindingContext}"/>
+                                    </ContentView.Behaviors>
+                                </ContentView>
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Buttons="Secondary"
+                                                          Command="{Binding Source={RelativeSource AncestorType={x:Type local:FreeScenesViewModel}}, Path=ManageCommand}"
+                                                          CommandParameter="{Binding .}"/>
+                                </Grid.GestureRecognizers>
+                                <Label Text="{Binding Glyph}" FontFamily="RpgAwesome" FontSize="22"
+                                       TextColor="{DynamicResource AppAccent}"
+                                       HorizontalOptions="Center" VerticalOptions="Center"/>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                    <Label Text="{Binding DisplayTitle}" FontAttributes="Bold"
+                                           TextColor="{DynamicResource AppText}" Style="{StaticResource TruncatedLabelStyle}"/>
+                                    <Label Text="{Binding Summary}" FontSize="{OnIdiom Default=12, Desktop=11}"
+                                           TextColor="{DynamicResource AppTextMuted}" Style="{StaticResource TruncatedLabelStyle}"/>
+                                </VerticalStackLayout>
+                                <!-- Étoile : pleine et dorée si favorite, contour grisé sinon. -->
+                                <Label Grid.Column="2" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center"
+                                       Text="{x:Static icons:RegularFont.Star}" FontFamily="FontRegular"
+                                       TextColor="{DynamicResource AppTextMuted}"
+                                       AutomationId="FreeSceneStar"
+                                       SemanticProperties.Description="{loc:Loc FreeSceneFavoriteToggle}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsFavorite}" Value="True">
+                                            <Setter Property="Text" Value="{x:Static icons:SolidFont.Star}"/>
+                                            <Setter Property="FontFamily" Value="FontSolid"/>
+                                            <Setter Property="TextColor" Value="{DynamicResource AppAccent}"/>
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type local:FreeScenesViewModel}}, Path=ToggleFavoriteCommand}"
+                                                              CommandParameter="{Binding .}"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Border Grid.Column="3" VerticalOptions="Center" StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                                        BackgroundColor="{DynamicResource AppBackground}" Padding="12,6"
+                                        IsVisible="{Binding IsActive, Converter={StaticResource InverseBoolConverter}}"
+                                        AutomationId="FreeSceneLaunch">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type local:FreeScenesViewModel}}, Path=LaunchCommand}"
+                                                              CommandParameter="{Binding .}"/>
+                                    </Border.GestureRecognizers>
+                                    <Label Text="{loc:Loc BtnLaunch}" FontAttributes="Bold" FontSize="{OnIdiom Default=13, Desktop=11}"
+                                           TextColor="{DynamicResource AppAccent}"/>
+                                </Border>
+                                <Label Grid.Column="3" Text="{loc:Loc FreeScenePlaying}" IsVisible="{Binding IsActive}"
+                                       FontSize="{OnIdiom Default=12, Desktop=11}" TextColor="{DynamicResource AppAccent}"
+                                       VerticalOptions="Center" Margin="4,0"/>
+                                <BoxView Grid.ColumnSpan="4" HeightRequest="1" VerticalOptions="End" Margin="0,0,0,-8"
+                                         Color="{DynamicResource AppBorder}" InputTransparent="True"/>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Text="{loc:Loc BtnClose}" Style="{StaticResource DialogSecondaryButtonStyle}"
+                        Command="{Binding CancelCommand}"/>
+                <Button Grid.Column="1" Text="{loc:Loc FreeSceneNewShort}" Command="{Binding CreateCommand}"
+                        AutomationId="FreeSceneNewButton"/>
+            </Grid>
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>

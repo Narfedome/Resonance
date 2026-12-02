@@ -45,6 +45,8 @@ namespace Resonance.Data
             await AddColumnIfMissingAsync("TrackEntity", "Category TEXT NOT NULL DEFAULT ''");
             await AddColumnIfMissingAsync("TrackEntity", "SearchTitle TEXT NOT NULL DEFAULT ''");
             await AddColumnIfMissingAsync("CategoryEntity", "LibraryType TEXT NOT NULL DEFAULT ''");
+            await AddColumnIfMissingAsync("SceneEntity", "Icon TEXT NOT NULL DEFAULT ''");
+            await AddColumnIfMissingAsync("SceneEntity", "IsFavorite INTEGER NOT NULL DEFAULT 0");
 
             // Position ajoutée pour le glisser-déposer de l'accordéon Campagne/Chapitre/Scène : sur
             // une DB existante, toutes les lignes prendraient sinon Position=0 (le DEFAULT de

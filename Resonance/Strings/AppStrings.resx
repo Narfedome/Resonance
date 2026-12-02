@@ -703,10 +703,10 @@
     <value>Lancez toutes les ambiances et musiques, coupez tout en fondu ou arrêtez tout d&apos;un coup. Le curseur à côté règle le volume général sans toucher au volume de chaque canal.</value>
   </data>
   <data name="TourMixerFreeformTitle" xml:space="preserve">
-    <value>Scène libre</value>
+    <value>Scènes libres</value>
   </data>
   <data name="TourMixerFreeformBody" xml:space="preserve">
-    <value>Passez sur une scène libre, hors de toute campagne, pour improviser une ambiance. Elle garde ses canaux d'une fois sur l'autre.</value>
+    <value>Le feu de camp ouvre vos scènes libres, hors de toute campagne : vos favorites, une nouvelle scène, ou toutes les autres. Quand vous venez d&apos;une scène de campagne, il propose aussi d&apos;y revenir.</value>
   </data>
   <data name="TourMixerAddTitle" xml:space="preserve">
     <value>Ajouter un canal</value>
@@ -1195,5 +1195,74 @@
   </data>
   <data name="FeedbackRejected" xml:space="preserve">
     <value>Le serveur a refusé ce message. Votre texte est toujours là : vérifiez-le ou réessayez plus tard.</value>
+  </data>
+  <data name="BtnClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="FreeSceneAll" xml:space="preserve">
+    <value>Toutes mes scènes libres</value>
+  </data>
+  <data name="FreeSceneCreateButton" xml:space="preserve">
+    <value>Créer et ouvrir</value>
+  </data>
+  <data name="FreeSceneCreateHint" xml:space="preserve">
+    <value>Hors campagne : vous pourrez la rejouer dans n&apos;importe quelle partie.</value>
+  </data>
+  <data name="FreeSceneEdit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="FreeSceneEditTitle" xml:space="preserve">
+    <value>Modifier la scène libre</value>
+  </data>
+  <data name="FreeSceneFavorite" xml:space="preserve">
+    <value>★ Mettre en favori</value>
+  </data>
+  <data name="FreeSceneFavoriteHint" xml:space="preserve">
+    <value>Elle apparaîtra dans le menu du feu de camp, dans le mixeur</value>
+  </data>
+  <data name="FreeSceneFavoriteToggle" xml:space="preserve">
+    <value>Mettre ou retirer des favorites</value>
+  </data>
+  <data name="FreeSceneIconLabel" xml:space="preserve">
+    <value>Icône</value>
+  </data>
+  <data name="FreeSceneNew" xml:space="preserve">
+    <value>Nouvelle scène libre</value>
+  </data>
+  <data name="FreeSceneNewShort" xml:space="preserve">
+    <value>+ Nouvelle</value>
+  </data>
+  <data name="FreeScenePlaying" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="FreeScenesButton" xml:space="preserve">
+    <value>Scènes libres</value>
+  </data>
+  <data name="FreeScenesTitle" xml:space="preserve">
+    <value>Mes scènes libres</value>
+  </data>
+  <data name="FreeScenesSubtitle" xml:space="preserve">
+    <value>Hors campagne, utilisables dans toutes vos parties. La ★ les met dans le menu du feu de camp. Appui long : modifier ou supprimer.</value>
+  </data>
+  <data name="FreeScenesSubtitleDesktop" xml:space="preserve">
+    <value>Hors campagne, utilisables dans toutes vos parties. La ★ les met dans le menu du feu de camp. Clic droit ou appui long : modifier ou supprimer.</value>
+  </data>
+  <data name="FreeSceneSummaryEmpty" xml:space="preserve">
+    <value>Vide</value>
+  </data>
+  <data name="FreeSceneSummaryLoops" xml:space="preserve">
+    <value>{0} en boucle</value>
+  </data>
+  <data name="FreeSceneSummaryOneShots" xml:space="preserve">
+    <value>{0} effet(s)</value>
+  </data>
+  <data name="FreeSceneEmptyTitle" xml:space="preserve">
+    <value>La scène est prête, mais vide</value>
+  </data>
+  <data name="FreeSceneEmptyBody" xml:space="preserve">
+    <value>Ajoutez des ambiances, de la musique ou des effets depuis votre bibliothèque.</value>
+  </data>
+  <data name="FreeSceneEmptyAdd" xml:space="preserve">
+    <value>+ Ajouter des sons</value>
   </data>
 </root>

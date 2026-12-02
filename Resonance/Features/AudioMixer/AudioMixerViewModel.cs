@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Resonance.Models;
@@ -523,14 +523,24 @@ namespace Resonance.Features.AudioMixer
         /// d'overlay sans interruption pour l'instant, cf. discussion avec l'utilisateur.
         /// </summary>
         [RelayCommand]
-        public async Task SelectFreeformScene()
+        public Task SelectFreeformScene() => OpenFreeSceneAsync(null);
+
+        /// <summary>
+        /// Ouvre une scène libre précise, ou (<paramref name="target"/> nul) la dernière utilisée -
+        /// la première à défaut (cf. AudioMixerViewModel.FreeScenes.cs). Passer d'une scène libre à
+        /// une autre se comporte comme un changement de scène classique.
+        /// </summary>
+        private async Task OpenFreeSceneAsync(Scene? target)
         {
-            if (_isLoadingScene || IsFreeformActive) return;
+            if (_isLoadingScene) return;
+            if (IsFreeformActive && (target == null || target.Id == _activeScene?.Id)) return;
             _isLoadingScene = true;
 
-            // Scène de campagne qu'on quitte : le bouton de la scène libre devient "retour" pour y
-            // revenir d'un geste (cf. ReturnFromFreeform), sans rechercher chapitre et scène.
-            RememberReturnScene(SelectedSession, SelectedScene);
+            // Scène de campagne qu'on quitte : le menu du feu de camp propose d'y revenir d'un geste
+            // (cf. ReturnFromFreeform), sans rechercher chapitre et scène. D'une scène libre à
+            // l'autre, on garde la scène de campagne mémorisée.
+            if (!IsFreeformActive)
+                RememberReturnScene(SelectedSession, SelectedScene);
 
             var shell = Shell.Current;
             if (shell != null) shell.IsEnabled = false;
@@ -541,7 +551,9 @@ namespace Resonance.Features.AudioMixer
 
                 await Loading.RunAsync(async () =>
                 {
-                    var orphanScene = await _sceneDataService.GetOrCreateOrphanSceneAsync();
+                    var orphanScene = target ?? await ResolveDefaultFreeSceneAsync();
+                    ActiveFreeScene = orphanScene;
+                    RememberLastFreeScene(orphanScene);
 
                     // Sessions n'est PAS vidée : si une campagne était déjà chargée, le sélecteur
                     // "Chapitre" reste utilisable pour y revenir sans repasser par l'accordéon.

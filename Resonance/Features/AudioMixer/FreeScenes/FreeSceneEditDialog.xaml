@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:system="clr-namespace:System;assembly=mscorlib"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               xmlns:loc="clr-namespace:Resonance.Extensions"
+               xmlns:icons="clr-namespace:Resonance.Resources.Icons"
+               xmlns:local="clr-namespace:Resonance.Features.AudioMixer.FreeScenes"
+               x:TypeArguments="system:Boolean"
+               x:Class="Resonance.Features.AudioMixer.FreeScenes.FreeSceneEditDialog"
+               x:DataType="local:FreeSceneEditViewModel"
+               BackgroundColor="Transparent"
+               Padding="0"
+               VerticalOptions="{OnPlatform Default=Start, WinUI=Center}"
+               Margin="{OnPlatform Default='0,60,0,0', WinUI='0'}">
+    <!-- Ancrée en haut sur téléphone, comme CreateItemDialog : le clavier ne la recouvre pas. -->
+    <Border Style="{StaticResource DialogCardBorderStyle}" WidthRequest="320">
+        <ScrollView x:Name="ContentScroll" VerticalOptions="Start">
+            <VerticalStackLayout Spacing="12">
+                <Label Text="{Binding Title}" FontAttributes="Bold"
+                       FontSize="{DynamicResource AppFontSizeSectionTitle}" TextColor="{DynamicResource AppText}"/>
+                <Label Text="{loc:Loc FreeSceneCreateHint}" IsVisible="{Binding ShowCreateHint}"
+                       FontSize="{OnIdiom Default=13, Desktop=11}" TextColor="{DynamicResource AppTextMuted}"/>
+
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{loc:Loc PromptName}" FontSize="{OnIdiom Default=13, Desktop=11}" TextColor="{DynamicResource AppTextMuted}"/>
+                    <Entry x:Name="NameEntry" Text="{Binding Name}" AutomationId="FreeSceneNameEntry"/>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{loc:Loc FreeSceneIconLabel}" FontSize="{OnIdiom Default=13, Desktop=11}" TextColor="{DynamicResource AppTextMuted}"/>
+                    <!-- Six par ligne : 12 icônes tiennent sur deux lignes dans la carte de 320. -->
+                    <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding Icons}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:FreeSceneIconOption">
+                                <Border WidthRequest="42" HeightRequest="42" Margin="0,0,0,6"
+                                        StrokeShape="RoundRectangle 10" StrokeThickness="1"
+                                        Stroke="{DynamicResource AppBorder}" BackgroundColor="{DynamicResource AppBackground}">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="Stroke" Value="{DynamicResource AppAccent}"/>
+                                            <Setter Property="StrokeThickness" Value="2"/>
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource AppSurface}"/>
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type local:FreeSceneEditViewModel}}, Path=SelectIconCommand}"
+                                                              CommandParameter="{Binding .}"/>
+                                    </Border.GestureRecognizers>
+                                    <Label Text="{Binding Glyph}" FontFamily="RpgAwesome" FontSize="20"
+                                           TextColor="{DynamicResource AppAccent}"
+                                           HorizontalOptions="Center" VerticalOptions="Center"/>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+
+                <!-- Favorite : la scène apparaît dans le menu du feu de camp. Toute la ligne bascule. -->
+                <Grid ColumnDefinitions="auto,*" ColumnSpacing="10" AutomationId="FreeSceneFavoriteRow">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ToggleFavoriteCommand}"/>
+                    </Grid.GestureRecognizers>
+                    <CheckBox IsChecked="{Binding IsFavorite}" Color="{DynamicResource AppAccent}" VerticalOptions="Center" InputTransparent="True"/>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label Text="{loc:Loc FreeSceneFavorite}" TextColor="{DynamicResource AppText}"/>
+                        <Label Text="{loc:Loc FreeSceneFavoriteHint}" FontSize="{OnIdiom Default=12, Desktop=11}"
+                               TextColor="{DynamicResource AppTextMuted}"/>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Text="{loc:Loc BtnCancel}" Style="{StaticResource DialogSecondaryButtonStyle}"
+                            Command="{Binding CancelCommand}"/>
+                    <Button Grid.Column="1" Text="{Binding ConfirmText}" Command="{Binding SaveCommand}"
+                            AutomationId="FreeSceneConfirmButton"/>
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Border>
+</toolkit:Popup>

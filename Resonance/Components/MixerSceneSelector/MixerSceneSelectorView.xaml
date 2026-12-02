@@ -80,15 +80,55 @@
                         Tooltip="{loc:Loc MixerNextScene}" />
             </Grid>
 
-            <!-- Mode "sans scène" : un seul picker centré (chapitre et scène déclenchent de
-                 toute façon la même chaîne de sélection tant qu'aucun chapitre n'est choisi, cf.
-                 AudioMixerViewModel.SelectScene), pas de flèches prev/next (rien à parcourir). -->
-            <components:IconTextButton HorizontalOptions="Center"
-                    Icon="{x:Static icons:RpgFont.RaCampfire}" IconFont="RpgAwesome" IconSize="15"
-                    Text="{Binding SelectedSessionLabel}"
-                    Command="{Binding SelectSessionCommand}"
-                    TextColor="{DynamicResource AppAccent}"
-                    IsVisible="{Binding IsFreeformActive}" />
+            <!-- Scène libre (maquette P06) : son icône et son nom (toucher le nom ouvre « Mes scènes
+                 libres »), l'étoile favorite à basculer, et la pastille « ↩ » qui ramène à la scène de
+                 campagne quittée, quand il y en a une. -->
+            <Grid ColumnDefinitions="auto,*,auto,auto" ColumnSpacing="8" IsVisible="{Binding IsFreeformActive}"
+                  AutomationId="FreeSceneHeader">
+                <Label Grid.Column="0" Text="{Binding ActiveFreeSceneGlyph}" FontFamily="RpgAwesome" FontSize="18"
+                       TextColor="{DynamicResource AppAccent}" VerticalOptions="Center"/>
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ShowAllFreeScenesCommand}"/>
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Label Text="{Binding ActiveFreeSceneTitle}" FontAttributes="Bold" TextColor="{DynamicResource AppText}"
+                           Style="{StaticResource TruncatedLabelStyle}" AutomationId="FreeSceneTitle"/>
+                    <Label Text="{loc:Loc MixerFreeform}" FontSize="{OnIdiom Default=11, Desktop=10}"
+                           TextColor="{DynamicResource AppTextMuted}" IsVisible="{Binding ShowFreeSceneKindLabel}"/>
+                </VerticalStackLayout>
+                <Label Grid.Column="2" FontSize="18" VerticalOptions="Center" Padding="6,4"
+                       Text="{x:Static icons:RegularFont.Star}" FontFamily="FontRegular"
+                       TextColor="{DynamicResource AppTextMuted}" AutomationId="FreeSceneHeaderStar"
+                       SemanticProperties.Description="{loc:Loc FreeSceneFavoriteToggle}"
+                       ToolTipProperties.Text="{loc:Loc FreeSceneFavoriteToggle}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding ActiveFreeSceneIsFavorite}" Value="True">
+                            <Setter Property="Text" Value="{x:Static icons:SolidFont.Star}"/>
+                            <Setter Property="FontFamily" Value="FontSolid"/>
+                            <Setter Property="TextColor" Value="{DynamicResource AppAccent}"/>
+                        </DataTrigger>
+                    </Label.Triggers>
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ToggleActiveFreeSceneFavoriteCommand}"/>
+                    </Label.GestureRecognizers>
+                </Label>
+                <Border Grid.Column="3" IsVisible="{Binding CanReturnFromFreeform}" VerticalOptions="Center"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="10,5"
+                        BackgroundColor="{DynamicResource AppBackground}" AutomationId="FreeSceneReturn"
+                        ToolTipProperties.Text="{Binding ReturnFromFreeformLabel}"
+                        SemanticProperties.Description="{Binding ReturnFromFreeformLabel}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ReturnFromFreeformCommand}"/>
+                    </Border.GestureRecognizers>
+                    <HorizontalStackLayout Spacing="6">
+                        <Label Text="{x:Static icons:SolidFont.Reply}" FontFamily="FontSolid" FontSize="11"
+                               TextColor="{DynamicResource AppAccent}" VerticalOptions="Center"/>
+                        <Label Text="{Binding ReturnSceneTitle}" FontSize="{OnIdiom Default=12, Desktop=11}"
+                               TextColor="{DynamicResource AppAccent}" MaximumWidthRequest="{OnIdiom Default=110, Desktop=180}"
+                               Style="{StaticResource TruncatedLabelStyle}" VerticalOptions="Center"/>
+                    </HorizontalStackLayout>
+                </Border>
+            </Grid>
         </Grid>
 
         <!-- Commandes générales, séparées de la sélection par un trait fin. -->

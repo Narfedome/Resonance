@@ -63,7 +63,9 @@ namespace Resonance.Data
             Id = e.Id,
             SessionId = e.SessionId,
             Title = e.Title,
-            Position = e.Position
+            Position = e.Position,
+            Icon = e.Icon,
+            IsFavorite = e.IsFavorite
         };
 
         public static SceneEntity ToEntity(this Scene m) => new()
@@ -71,7 +73,9 @@ namespace Resonance.Data
             Id = m.Id,
             SessionId = m.SessionId,
             Title = m.Title,
-            Position = m.Position
+            Position = m.Position,
+            Icon = m.Icon,
+            IsFavorite = m.IsFavorite
         };
 
         /// <param name="track">Piste jointe (chargée séparément — SQLite-net ne fait pas de jointure).</param>

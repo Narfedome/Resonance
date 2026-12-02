@@ -152,9 +152,66 @@ namespace Resonance.Services
             if (existing != null)
                 return existing.ToModel();
 
-            var entity = new SceneEntity { SessionId = OrphanSceneSessionId, Title = "Freeform" };
+            var entity = new SceneEntity { SessionId = OrphanSceneSessionId, Title = FreeformDefaultTitle };
             await _db.Connection.InsertAsync(entity);
             return entity.ToModel();
+        }
+
+        /// <summary>
+        /// Titre technique de la toute première scène libre (créée par GetOrCreateOrphanSceneAsync,
+        /// d'avant l'arrivée des scènes libres multiples) : l'appli l'affiche sous son nom localisé
+        /// « Scène libre » tant que l'utilisateur ne l'a pas renommée.
+        /// </summary>
+        public const string FreeformDefaultTitle = "Freeform";
+
+        // ── Scènes libres ─────────────────────────────────────────
+        // Plusieurs scènes hors campagne (SessionId = 0), chacune avec son icône et son étoile
+        // favorite : elles vivent à part des campagnes, une seule scène joue à la fois.
+
+        /// <summary>Toutes les scènes libres, dans leur ordre ; crée la première si aucune n'existe.</summary>
+        public async Task<List<Scene>> GetFreeScenesAsync()
+        {
+            var scenes = await GetScenesAsync(OrphanSceneSessionId);
+            if (scenes.Count > 0)
+                return scenes;
+
+            return new List<Scene> { await GetOrCreateOrphanSceneAsync() };
+        }
+
+        /// <summary>Crée une scène libre, placée en dernier.</summary>
+        public async Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite)
+        {
+            await _db.Initialization;
+            // Stryker disable once all : requête traduite en SQL par SQLite-net (cf. Resonance.Tests/stryker-config.json)
+            var count = await _db.Connection.Table<SceneEntity>()
+                .Where(e => e.SessionId == OrphanSceneSessionId)
+                .CountAsync();
+
+            var scene = new Scene
+            {
+                SessionId = OrphanSceneSessionId,
+                Title = title,
+                Icon = icon,
+                IsFavorite = isFavorite,
+                Position = count
+            };
+            await SaveSceneAsync(scene);
+            return scene;
+        }
+
+        /// <summary>
+        /// Contenu d'une scène pour la liste des scènes libres : pistes en boucle (ambiances et
+        /// musique) et effets (joués une fois).
+        /// </summary>
+        public async Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId)
+        {
+            await _db.Initialization;
+            // Stryker disable once all : requête traduite en SQL par SQLite-net (cf. Resonance.Tests/stryker-config.json)
+            var tracks = await _db.Connection.Table<SceneTrackEntity>()
+                .Where(e => e.SceneId == sceneId)
+                .ToListAsync();
+            var oneShots = tracks.Count(t => t.IsOneShot);
+            return (tracks.Count - oneShots, oneShots);
         }
 
         public async Task DeleteSceneAsync(Scene scene)
@@ -310,6 +367,9 @@ namespace Resonance.Services
         Task DeleteSceneAsync(Scene scene);
         Task ReorderScenesAsync(List<int> orderedSceneIds);
         Task<Scene> GetOrCreateOrphanSceneAsync();
+        Task<List<Scene>> GetFreeScenesAsync();
+        Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite);
+        Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId);
 
         Task<List<SceneTrack>> GetSceneTracksAsync(int sceneId);
         Task SaveSceneTrackAsync(SceneTrack sceneTrack);
