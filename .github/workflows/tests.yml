@@ -90,9 +90,12 @@ jobs:
         run: dotnet tool install -g dotnet-stryker --version 5.1.0
 
       - name: Stryker
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            SINCE="--since:origin/${{ github.base_ref }}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            SINCE="--since:origin/$BASE_REF"
           fi
           dotnet stryker $SINCE -r markdown -r html -r progress
 
