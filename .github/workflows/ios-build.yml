@@ -38,7 +38,7 @@ jobs:
         run: find Resonance/bin -iname "*.ipa" -print
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Resonance-ios-ipa
           path: Resonance/bin/Release/net10.0-ios/**/*.ipa
