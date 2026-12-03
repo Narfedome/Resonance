@@ -85,12 +85,21 @@ public class SceneDataServiceTests : DatabaseTestBase
 
         await Service.SaveSceneTrackAsync(new SceneTrack
         {
-            SceneId = 1, Track = track, Position = 1, Volume = 0.3,
-            IsLooping = false, AutoPlay = true, FadeIn = true, FadeOut = true
+            SceneId = 1,
+            Track = track,
+            Position = 1,
+            Volume = 0.3,
+            IsLooping = false,
+            AutoPlay = true,
+            FadeIn = true,
+            FadeOut = true
         });
         await Service.SaveSceneTrackAsync(new SceneTrack
         {
-            SceneId = 1, Track = track, Position = 0, Volume = 0.9
+            SceneId = 1,
+            Track = track,
+            Position = 0,
+            Volume = 0.9
         });
 
         var loaded = await Service.GetSceneTracksAsync(1);

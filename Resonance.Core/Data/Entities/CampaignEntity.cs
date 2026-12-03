@@ -7,7 +7,7 @@ namespace Resonance.Data.Entities
 {
     public class CampaignEntity : IPositioned
     {
-        [PrimaryKey,AutoIncrement]
+        [PrimaryKey, AutoIncrement]
         public int Id { get; set; }
 
         public string Title { get; set; } = string.Empty;

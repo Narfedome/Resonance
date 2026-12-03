@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Resonance.Data.Entities
 {
-   public  class SceneTrackEntity : IPositioned
+    public class SceneTrackEntity : IPositioned
     {
         [PrimaryKey, AutoIncrement]
         public int Id { get; set; }

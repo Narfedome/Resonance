@@ -6,7 +6,7 @@ namespace Resonance.Models.Library
     {
 
         [ObservableProperty]
-        private int id; 
+        private int id;
 
         [ObservableProperty]
         private string title = "";
@@ -15,7 +15,7 @@ namespace Resonance.Models.Library
         private string imagePath = "";
 
         [ObservableProperty]
-        private string filePath  ="";
+        private string filePath = "";
 
         // État UI uniquement (sélection multiple dans la bibliothèque) - non persisté en BD.
         [ObservableProperty]

@@ -1,4 +1,4 @@
-name: CI
+name: App (tests, build Windows, mutation)
 
 # Tests unitaires + build de l'appli MAUI à chaque push et pull request.
 # Les tests ne référencent que Resonance.Core (net10.0 pur, sans workload MAUI) : ce job tourne
