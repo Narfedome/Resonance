@@ -1,0 +1,139 @@
+# Actions épinglées par SHA, avec l'étiquette en commentaire. Dependabot
+# (.github/dependabot.yml) propose leurs mises à jour.
+name: CI
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # Tout l'historique : la recherche de secrets lit la plage depuis la branche principale.
+          fetch-depth: 0
+      - name: Installation de gitleaks
+        shell: bash
+        # Version fixée, archive vérifiée par sa somme SHA-256 (gitleaks_8.30.1_checksums.txt).
+        run: |
+          case "$RUNNER_OS" in
+            Linux) f=gitleaks_8.30.1_linux_x64.tar.gz s=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+            Windows) f=gitleaks_8.30.1_windows_x64.zip s=d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e ;;
+            macOS) f=gitleaks_8.30.1_darwin_arm64.tar.gz s=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5 ;;
+          esac
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$f"
+          if command -v sha256sum >/dev/null; then somme=(sha256sum); else somme=(shasum -a 256); fi
+          echo "$s  $RUNNER_TEMP/$f" | "${somme[@]}" -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          case "$f" in
+            *.zip) unzip -q -o "$RUNNER_TEMP/$f" -d "$RUNNER_TEMP/gitleaks" ;;
+            *) tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;;
+          esac
+          echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Vérifications
+        shell: bash
+        run: bash scripts/check.sh --host --complet
+
+  # Couverture des tests, sur Ubuntu seulement. Sans seuil : le job ne fait
+  # jamais échouer la PR.
+  couverture:
+    name: couverture
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Installation de gitleaks
+        shell: bash
+        # Version fixée, archive vérifiée par sa somme SHA-256 (gitleaks_8.30.1_checksums.txt).
+        run: |
+          case "$RUNNER_OS" in
+            Linux) f=gitleaks_8.30.1_linux_x64.tar.gz s=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+            Windows) f=gitleaks_8.30.1_windows_x64.zip s=d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e ;;
+            macOS) f=gitleaks_8.30.1_darwin_arm64.tar.gz s=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5 ;;
+          esac
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$f"
+          if command -v sha256sum >/dev/null; then somme=(sha256sum); else somme=(shasum -a 256); fi
+          echo "$s  $RUNNER_TEMP/$f" | "${somme[@]}" -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          case "$f" in
+            *.zip) unzip -q -o "$RUNNER_TEMP/$f" -d "$RUNNER_TEMP/gitleaks" ;;
+            *) tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;;
+          esac
+          echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Vérifications avec couverture
+        shell: bash
+        run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --complet
+
+  audit:
+    name: audit des dépendances
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Audit NuGet (échoue sur une faille haute ou critique)
+        shell: bash
+        run: |
+          dotnet restore Resonance.Tests/Resonance.Tests.csproj
+          dotnet list Resonance.Tests/Resonance.Tests.csproj package --vulnerable --include-transitive | tee audit.txt
+          if grep -Eq '\b(High|Critical)\b' audit.txt; then exit 1; fi
+  # Analyse statique avec Semgrep CE et les règles du registre (p/default).
+  # Faits lus le 2026-11-20 :
+  # - dernière version publiée de Semgrep : 1.186.0, du 18 novembre 2026
+  #   (https://pypi.org/project/semgrep/) ;
+  # - pipx est préinstallé sur l'image ubuntu-latest (pipx 1.16.7 sur Ubuntu 24.04,
+  #   https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
+  # Dependabot ne suit pas cette version : la changer ici à la main.
+  # La première étape affiche tous les constats et ne fait jamais échouer le job.
+  # La seconde échoue sur un constat de sévérité ERROR.
+  # Pour écarter un faux positif, mettre `# nosemgrep: <règle>` sur la ligne du
+  # constat, et écrire la raison dans un commentaire juste au-dessus.
+  analyse:
+    name: analyse statique
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Installation de Semgrep
+        shell: bash
+        run: pipx install semgrep==1.186.0
+      - name: Analyse, tous les constats
+        shell: bash
+        # Sans l'option d'erreur, Semgrep sort avec 0 malgré des constats. Une erreur de
+        # l'outil lui-même (règles injoignables) ne doit pas non plus bloquer ici.
+        continue-on-error: true
+        run: semgrep scan --config p/default --metrics=off
+      - name: Analyse, constats ERROR
+        shell: bash
+        run: semgrep scan --config p/default --metrics=off --severity ERROR --error

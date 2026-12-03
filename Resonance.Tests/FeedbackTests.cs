@@ -32,7 +32,10 @@ public class FeedbackRulesTests
     {
         var report = FeedbackRules.Normalize(new FeedbackReport
         {
-            Kind = FeedbackKind.Idea, Summary = "  Idée  ", Details = " texte ", Where = "Répurgateurs"
+            Kind = FeedbackKind.Idea,
+            Summary = "  Idée  ",
+            Details = " texte ",
+            Where = "Répurgateurs"
         });
         Assert.Equal("Idée", report.Summary);
         Assert.Equal("texte", report.Details);
@@ -77,7 +80,11 @@ public class FeedbackClientTests
 
         var result = await client.SendAsync(new FeedbackReport
         {
-            Id = "abc", Kind = FeedbackKind.Translation, Summary = "Terme", Details = "Texte", Where = "Fanatique",
+            Id = "abc",
+            Kind = FeedbackKind.Translation,
+            Summary = "Terme",
+            Details = "Texte",
+            Where = "Fanatique",
             Technical = new FeedbackTechnicalInfo { AppVersion = "1.5.2", Platform = "Android" }
         });
 
@@ -178,7 +185,11 @@ public class FeedbackOutboxTests : IDisposable
         var outbox = new FeedbackOutbox(_root);
         await outbox.EnqueueAsync(new FeedbackReport
         {
-            Id = "x", Kind = FeedbackKind.Content, Summary = "S", Details = "D", Where = "W",
+            Id = "x",
+            Kind = FeedbackKind.Content,
+            Summary = "S",
+            Details = "D",
+            Where = "W",
             Screenshots = [new FeedbackAttachment { FileName = "c.jpg", Base64 = "AAAA" }]
         });
         FeedbackReport? read = null;
