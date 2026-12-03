@@ -13,10 +13,19 @@ namespace Resonance.Components
     // de deplacement vers Resonance sans qu'il le redemande.
     public partial class ChannelStripViewModel : ObservableObject
     {
-        // Durée/pas des fades, surchargeables par les tests (InternalsVisibleTo) pour ne pas
-        // attendre 1,5 s réelle par fade.
+        // Durée/pas des fades, surchargeables par les tests (InternalsVisibleTo) pour garder
+        // peu de paliers, faciles à vérifier.
         internal static TimeSpan FadeDuration = TimeSpan.FromMilliseconds(1500);
         internal static int FadeSteps = 30;
+
+        /// <summary>
+        /// Attente entre deux paliers d'un fondu. Par défaut, le temps réel ; les tests la
+        /// remplacent pour piloter les paliers sans dépendre de l'ordonnancement de la machine.
+        /// </summary>
+        internal Func<TimeSpan, CancellationToken, Task> FadeDelay { get; set; } = Task.Delay;
+
+        private static TimeSpan FadeStepDelay =>
+            TimeSpan.FromMilliseconds((int)(FadeDuration.TotalMilliseconds / FadeSteps));
 
         /// <summary>
         /// Renvoi vers le thread UI pour les callbacks du player (fin de lecture), branché sur
@@ -329,7 +338,7 @@ namespace Resonance.Components
             var token = cts.Token;
 
             var targetVolume = Volume;
-            var stepDelay = (int)(FadeDuration.TotalMilliseconds / FadeSteps);
+            var stepDelay = FadeStepDelay;
             var volumeStep = targetVolume / FadeSteps;
 
             Player.Volume = 0;
@@ -342,7 +351,7 @@ namespace Resonance.Components
                 for (int i = 0; i < FadeSteps; i++)
                 {
                     token.ThrowIfCancellationRequested();
-                    await Task.Delay(stepDelay, token);
+                    await FadeDelay(stepDelay, token);
                     if (Player != null)
                     {
                         var stepVolume = Math.Min(targetVolume, volumeStep * (i + 1));
@@ -428,7 +437,7 @@ namespace Resonance.Components
             var token = cts.Token;
 
             var startVolume = Volume;
-            var stepDelay = (int)(FadeDuration.TotalMilliseconds / FadeSteps);
+            var stepDelay = FadeStepDelay;
             var volumeStep = startVolume / FadeSteps;
 
             try
@@ -436,7 +445,7 @@ namespace Resonance.Components
                 for (int i = 0; i < FadeSteps; i++)
                 {
                     token.ThrowIfCancellationRequested();
-                    await Task.Delay(stepDelay, token);
+                    await FadeDelay(stepDelay, token);
                     if (Player != null)
                     {
                         var stepVolume = Math.Max(0, startVolume - volumeStep * (i + 1));
