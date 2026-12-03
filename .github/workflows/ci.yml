@@ -48,7 +48,8 @@ jobs:
           echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"      - name: Vérifications
+          dotnet-version: "10.0.x"
+      - name: Vérifications
         shell: bash
         run: bash scripts/check.sh --host --complet
 
@@ -83,7 +84,8 @@ jobs:
           echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"      - name: Vérifications avec couverture
+          dotnet-version: "10.0.x"
+      - name: Vérifications avec couverture
         shell: bash
         run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --complet
 
