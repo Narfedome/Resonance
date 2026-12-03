@@ -1,4 +1,4 @@
-using Resonance.Components;
+﻿using Resonance.Components;
 using Plugin.Maui.Audio;
 
 namespace Resonance.Tests;
@@ -8,9 +8,13 @@ public class ChannelStripViewModelTests : IDisposable
     private readonly TimeSpan _originalDuration;
     private readonly int _originalSteps;
 
+    // Les paliers des fondus ne dépendent pas du temps réel, mais de cette attente factice : un
+    // fondu va au bout sans rendre la main, sauf aux attentes que le test met en pause.
+    private readonly FakeFadeDelay _fadeDelay = new();
+
     public ChannelStripViewModelTests()
     {
-        // Fades raccourcis pour les tests (60 ms / 3 pas au lieu de 1,5 s / 30 pas).
+        // Fades réduits pour les tests (60 ms / 3 pas au lieu de 1,5 s / 30 pas).
         _originalDuration = ChannelStripViewModel.FadeDuration;
         _originalSteps = ChannelStripViewModel.FadeSteps;
         ChannelStripViewModel.FadeDuration = TimeSpan.FromMilliseconds(60);
@@ -23,10 +27,10 @@ public class ChannelStripViewModelTests : IDisposable
         ChannelStripViewModel.FadeSteps = _originalSteps;
     }
 
-    private static (ChannelStripViewModel vm, FakeAudioPlayer player) MakeStrip(double volume = 0.8)
+    private (ChannelStripViewModel vm, FakeAudioPlayer player) MakeStrip(double volume = 0.8)
     {
         var player = new FakeAudioPlayer();
-        var vm = new ChannelStripViewModel { Volume = volume, Player = player };
+        var vm = new ChannelStripViewModel { Volume = volume, Player = player, FadeDelay = _fadeDelay.Delay };
         return (vm, player);
     }
 
@@ -55,6 +59,7 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.8);
         vm.IsFadeIn = true;
+        var pause = _fadeDelay.PauseAtWait(1);
 
         vm.Play();
 
@@ -63,6 +68,7 @@ public class ChannelStripViewModelTests : IDisposable
         Assert.True(player.IsPlaying);
         Assert.Equal(0, player.Volume);
 
+        pause.Resume();
         await WaitUntilAsync(() => Math.Abs(player.Volume - 0.8) < 0.001);
     }
 
@@ -230,6 +236,7 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, oldPlayer) = MakeStrip();
         vm.Play();
+        _fadeDelay.PauseAtWait(1);
         var fade = vm.FadeOut();
 
         var newPlayer = new FakeAudioPlayer();
@@ -360,15 +367,13 @@ public class ChannelStripViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task FadeIn_RampsVolumeByEqualSteps()
+    public void FadeIn_RampsVolumeByEqualSteps()
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.IsFadeIn = true;
         player.VolumeHistory.Clear();
 
         vm.Play();
-        await WaitUntilAsync(() => player.VolumeHistory.Count >= 5);
-        await Task.Delay(50);
 
         // 0 au démarrage, 3 paliers, puis la valeur cible réappliquée en fin de fade.
         AssertVolumes(new[] { 0, 0.3, 0.6, 0.9, 0.9 }, player.VolumeHistory);
@@ -380,8 +385,9 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.IsFadeIn = true;
+        _fadeDelay.PauseAtWait(2);
         vm.Play();
-        await WaitUntilAsync(() => player.Volume > 0);
+        Assert.Equal(0.3, player.Volume, 6);
 
         vm.Stop();
         var afterStop = player.VolumeHistory.Count;
@@ -410,11 +416,9 @@ public class ChannelStripViewModelTests : IDisposable
     {
         // Un fade terminé libère son CancellationTokenSource : le strip ne doit plus le garder,
         // sinon le prochain arrêt annulerait un objet déjà libéré.
-        var (vm, player) = MakeStrip(volume: 0.9);
+        var (vm, _) = MakeStrip(volume: 0.9);
         vm.IsFadeIn = true;
         vm.Play();
-        await WaitUntilAsync(() => player.VolumeHistory.Count >= 5);
-        await Task.Delay(50);
 
         vm.Stop();
         vm.IsFadeIn = false;
@@ -443,25 +447,28 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, _) = MakeStrip();
         vm.Play();
-        var watch = System.Diagnostics.Stopwatch.StartNew();
 
         await vm.FadeOut();
 
-        // 3 paliers de 20 ms : ni instantané, ni 9 fois plus long (pas mal calculé).
-        Assert.InRange(watch.ElapsedMilliseconds, 40, 400);
+        // 3 paliers de 20 ms, soit les 60 ms réglées : ni instantané, ni mal découpé.
+        Assert.Equal(Enumerable.Repeat(TimeSpan.FromMilliseconds(20), 3), _fadeDelay.Requested);
     }
 
     [Fact]
-    public async Task FadeIn_TakesTheConfiguredDuration()
+    public void FadeIn_TakesTheConfiguredDuration()
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.IsFadeIn = true;
-        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var volumeAtEachWait = new List<double>();
+        _fadeDelay.OnDelay = () => volumeAtEachWait.Add(player.Volume);
 
         vm.Play();
-        await WaitUntilAsync(() => player.VolumeHistory.Count(v => Math.Abs(v - 0.9) < 0.001) >= 2);
 
-        Assert.InRange(watch.ElapsedMilliseconds, 40, 400);
+        // 3 paliers de 20 ms, soit les 60 ms réglées, et chaque palier attend son tour : le volume
+        // cible n'est atteint qu'après la dernière attente.
+        Assert.Equal(Enumerable.Repeat(TimeSpan.FromMilliseconds(20), 3), _fadeDelay.Requested);
+        AssertVolumes(new[] { 0, 0.3, 0.6 }, volumeAtEachWait);
+        Assert.Equal(0.9, player.Volume, 6);
     }
 
     [Fact]
@@ -480,13 +487,19 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.IsFadeIn = true;
+        _fadeDelay.PauseAtWait(2);
         vm.Play();
-        await WaitUntilAsync(() => player.Volume > 0);
+        Assert.Equal(0.3, player.Volume, 6);
 
-        // L'annulation du fade in remet d'abord le volume cible, puis le fade out ne fait que
-        // descendre : aucune remontée tant que le player n'est pas arrêté.
+        // L'annulation du fade in remet d'abord le volume cible (comme sur le fil UI, où elle passe
+        // pendant la première attente du fade out), puis le fade out ne fait que descendre : aucune
+        // remontée tant que le player n'est pas arrêté.
         var start = player.VolumeHistory.Count;
-        await vm.FadeOut();
+        var firstFadeOutWait = _fadeDelay.PauseAtWait(3);
+        var fadeOut = vm.FadeOut();
+        await WaitUntilAsync(() => Math.Abs(player.Volume - 0.9) < 0.001);
+        firstFadeOutWait.Resume();
+        await fadeOut;
         var duringFade = player.VolumeHistory.Skip(start).ToList();
         duringFade.RemoveAt(duringFade.Count - 1); // volume restauré après l'arrêt
         var descent = duringFade.SkipWhile(v => Math.Abs(v - 0.9) < 0.001).ToList();
@@ -500,8 +513,9 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.Play();
+        _fadeDelay.PauseAtWait(2);
         var fade = vm.FadeOut();
-        await WaitUntilAsync(() => player.Volume < 0.9);
+        Assert.Equal(0.6, player.Volume, 6);
 
         vm.Stop();
         await fade;
@@ -544,7 +558,7 @@ public class ChannelStripViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task MasterVolume_ScalesFadeInSteps()
+    public void MasterVolume_ScalesFadeInSteps()
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.MasterVolume = 0.5;
@@ -552,8 +566,6 @@ public class ChannelStripViewModelTests : IDisposable
         player.VolumeHistory.Clear();
 
         vm.Play();
-        await WaitUntilAsync(() => player.VolumeHistory.Count >= 5);
-        await Task.Delay(50);
 
         AssertVolumes(new[] { 0, 0.15, 0.3, 0.45, 0.45 }, player.VolumeHistory);
         Assert.Equal(0.9, vm.LiveVolume, 6);
@@ -577,16 +589,18 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.Play();
+        var pause = _fadeDelay.PauseAtWait(2);
         var fade = vm.FadeOut();
-        await WaitUntilAsync(() => player.Volume < 0.9);
+        Assert.Equal(0.6, player.Volume, 6);
         var countBefore = player.VolumeHistory.Count;
 
         vm.MasterVolume = 0.5;
         // Pas de saut immédiat au milieu du fondu : rien n'est écrit tant que le palier suivant n'arrive pas.
         Assert.Equal(countBefore, player.VolumeHistory.Count);
 
+        pause.Resume();
         await fade;
-        Assert.Equal(0.45, player.Volume, 6);
+        AssertVolumes(new[] { 0.15, 0, 0.45 }, player.VolumeHistory.Skip(countBefore));
     }
 
     [Fact]
@@ -640,15 +654,18 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.Play();
+        var pause = _fadeDelay.PauseAtWait(2);
         var fade = vm.FadeOut();
-        await WaitUntilAsync(() => player.Volume < 0.9);
+        Assert.Equal(0.6, player.Volume, 6);
         var countBefore = player.VolumeHistory.Count;
 
         vm.IsMuted = true;
+        // Pas de coupure immédiate au milieu du fondu : rien n'est écrit tant que le palier suivant n'arrive pas.
         Assert.Equal(countBefore, player.VolumeHistory.Count);
 
+        pause.Resume();
         await fade;
-        Assert.Equal(0, player.Volume);
+        AssertVolumes(new[] { 0.0, 0, 0 }, player.VolumeHistory.Skip(countBefore));
     }
 
     // --- Effet ponctuel ---
@@ -694,8 +711,9 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.Play();
+        _fadeDelay.PauseAtWait(2);
         var fade = vm.FadeOut();
-        await WaitUntilAsync(() => player.Volume < 0.9);
+        Assert.Equal(0.6, player.Volume, 6);
         vm.IsOneShot = true;
         vm.IsFadeIn = true;
 
@@ -763,8 +781,9 @@ public class ChannelStripViewModelTests : IDisposable
     {
         var (vm, player) = MakeStrip(volume: 0.9);
         vm.Play();
+        _fadeDelay.PauseAtWait(2);
         var fade = vm.FadeOut();
-        await WaitUntilAsync(() => player.Volume < 0.9);
+        Assert.Equal(0.6, player.Volume, 6);
 
         vm.Pause();
         vm.Play();
@@ -774,6 +793,50 @@ public class ChannelStripViewModelTests : IDisposable
         Assert.True(player.IsPlaying);
         Assert.True(vm.IsPlaying);
         Assert.DoesNotContain("Stop", player.Calls);
+    }
+}
+
+/// <summary>
+/// Attente de fondu factice : note chaque durée demandée et rend la main tout de suite, sauf à
+/// les attentes choisies par PauseAtWait, qui restent suspendues jusqu'à Resume ou à l'annulation du
+/// fondu. Le fondu s'exécute alors sans temps réel, et un test peut agir pile entre deux paliers.
+/// </summary>
+internal sealed class FakeFadeDelay
+{
+    private readonly Dictionary<int, FadePause> _pauses = new();
+
+    /// <summary>Durées demandées, dans l'ordre, tous fondus confondus.</summary>
+    public List<TimeSpan> Requested { get; } = new();
+
+    /// <summary>Appelé à chaque attente, avant qu'elle ne rende la main.</summary>
+    public Action? OnDelay { get; set; }
+
+    /// <summary>Suspend la n-ième attente demandée (à partir de 1), tous fondus confondus.</summary>
+    public FadePause PauseAtWait(int wait)
+    {
+        var pause = new FadePause();
+        _pauses[wait] = pause;
+        return pause;
+    }
+
+    public Task Delay(TimeSpan duration, CancellationToken token)
+    {
+        Requested.Add(duration);
+        OnDelay?.Invoke();
+        if (token.IsCancellationRequested)
+            return Task.FromCanceled(token);
+        if (!_pauses.TryGetValue(Requested.Count, out var pause))
+            return Task.CompletedTask;
+
+        token.Register(() => pause.Completion.TrySetCanceled(token));
+        return pause.Completion.Task;
+    }
+
+    internal sealed class FadePause
+    {
+        public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Resume() => Completion.TrySetResult();
     }
 }
 
