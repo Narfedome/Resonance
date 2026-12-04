@@ -16,9 +16,11 @@ Pourquoi : qu'un jalon futur sache ce qu'il ne doit pas casser. Chaque règle po
 
 **Hors périmètre**
 
-- Toute fonctionnalité nouvelle ou tout correctif : ce jalon n'écrit aucun code.
+- Toute fonctionnalité nouvelle et tout correctif de comportement : le code de ce jalon ne fait que figer l'existant.
 - Les détails d'implémentation (classes, requêtes, threads), sauf quand ils ont un effet visible.
-- Les tests de caractérisation qui figeraient ces règles (jalon possible plus tard, voir « Approches »).
+- La correction des écarts connus (`ECA`).
+- Les tests de la couche fonctionnelle (Appium) : la couche reste « sans objet » dans ce jalon.
+- Les règles d'affichage pur (onglets, états vides, visites, raccourcis) : seule la spec les protège.
 
 **Ce serait un échec si**
 
@@ -36,7 +38,7 @@ Pourquoi : qu'un jalon futur sache ce qu'il ne doit pas casser. Chaque règle po
 
 - **A. Écran par écran, règles numérotées** — retenue. Correspond à la demande (« écran par écran, en détail ») et donne à chaque règle un nom citable. Coût : un document long, à tenir à jour.
 - **B. Par règle métier** (import, dédoublonnage, cascade…). Plus court, plus stable quand l'interface change, mais laisse sans place les règles d'affichage (onglets, états vides, raccourcis).
-- **C. A plus des tests de caractérisation.** Meilleure garantie, mais c'est un chantier de code, surtout pour la couche MAUI que les tests ne voient pas. Possible en jalon suivant, à partir des identifiants de A.
+- **C. A plus des tests de caractérisation.** Meilleure garantie, mais c'est un chantier de code, surtout pour la couche MAUI que les tests ne voient pas. Retenue ensuite en partie (D6) : couche unitaire seule, sur les règles que Core peut porter.
 
 ## Décisions
 
@@ -47,6 +49,7 @@ Pourquoi : qu'un jalon futur sache ce qu'il ne doit pas casser. Chaque règle po
 - **D3 (2026-12-04)** Les six parties (mixeur, campagnes, bibliothèque, import/export, réglages et accueil, « Nous écrire » et transverses) sont validées telles que redites pendant le cadrage.
 - **D4 (2026-12-04)** Forme retenue : approche A, écran par écran avec règles numérotées.
 - **D5 (2026-12-04)** Le vocabulaire du domaine est celui de `CONTEXT.md` : chapitre (pas session), canal, piste, ambiance et effet, scène libre et favorite, catégorie, pack, empreinte et doublon, arrêter / éteindre / couper, volume général et volume du canal, accueil et visite guidée, démarrage auto. La spec et les jalons suivants l'emploient.
+- **D6 (2026-12-04)** Le jalon comprend aussi des tests de caractérisation qui figent des règles, sans changer de comportement : couche unitaire seule (`Resonance.Tests`) ; les décisions de navigation du mixeur et de formulaire des Campagnes sont extraites en fonctions pures dans `Resonance.Core` pour être testables ; une annexe relie chaque règle à ses tests.
 
 ### Choix de Claude
 
