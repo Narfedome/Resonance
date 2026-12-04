@@ -25,11 +25,9 @@ namespace Resonance.Features.AudioMixer
         /// <returns>La scène visée, ou <c>null</c> quand la flèche ne mène nulle part.</returns>
         public static SceneTarget? Target(int sceneIndex, int sceneCount, ChapterNeighbors neighbors, SceneMove move)
         {
-            if (sceneCount == 0) return null;
-
             if (move == SceneMove.Next)
             {
-                if (sceneIndex < sceneCount - 1) return new SceneTarget(0, sceneIndex + 1);
+                if (sceneIndex + 1 < sceneCount) return new SceneTarget(0, sceneIndex + 1);
                 return neighbors.NextSceneCount > 0 ? new SceneTarget(1, 0) : null;
             }
 

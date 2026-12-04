@@ -30,4 +30,11 @@ public class SceneNavigatorTests
         Assert.Null(SceneNavigator.Target(0, 3, new(null, 2), SceneMove.Previous));
         Assert.Null(SceneNavigator.Target(0, 3, new(0, 2), SceneMove.Previous));
     }
+
+    [Fact]
+    public void EmptyChapter_FallsThroughToTheNeighbourChapter()
+    {
+        Assert.Equal(new SceneTarget(1, 0), SceneNavigator.Target(0, 0, new(null, 2), SceneMove.Next));
+        Assert.Null(SceneNavigator.Target(0, 0, new(null, 2), SceneMove.Previous));
+    }
 }
