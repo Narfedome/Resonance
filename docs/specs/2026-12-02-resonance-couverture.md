@@ -10,7 +10,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | MIX-02 | spec seule |
 | MIX-03 | spec seule |
 | MIX-04 | spec seule |
-| MIX-05 | `SceneNavigatorTests.Next_InsideTheChapter_GoesToTheNextScene`, `SceneNavigatorTests.Previous_InsideTheChapter_GoesToThePreviousScene`, `SceneNavigatorTests.Next_OnTheLastScene_GoesToTheFirstSceneOfTheNextChapter`, `SceneNavigatorTests.Previous_OnTheFirstScene_GoesToTheLastSceneOfThePreviousChapter`, `SceneNavigatorTests.Next_WhenTheNextChapterIsEmpty_GoesNowhere`, `SceneNavigatorTests.Previous_WithoutAPreviousChapter_GoesNowhere`, `SceneNavigatorTests.EmptyChapter_FallsThroughToTheNeighbourChapter`, `SceneNavigatorTests.NoSelectedScene_NextGoesToTheFirstScene_PreviousToThePreviousChapter` |
+| MIX-05 | `SceneNavigatorTests.Next_InsideTheChapter_GoesToTheNextScene`, `SceneNavigatorTests.Previous_InsideTheChapter_GoesToThePreviousScene`, `SceneNavigatorTests.Next_OnTheLastScene_GoesToTheFirstSceneOfTheNextChapter`, `SceneNavigatorTests.Previous_OnTheFirstScene_GoesToTheLastSceneOfThePreviousChapter`, `SceneNavigatorTests.Next_WhenTheNextChapterIsEmpty_GoesNowhere`, `SceneNavigatorTests.Previous_WithoutAPreviousChapter_GoesNowhere`, `SceneNavigatorTests.EmptyChapter_FallsThroughToTheNeighbourChapter`, `SceneNavigatorTests.NoSelectedScene_NextGoesToTheFirstScene_PreviousToThePreviousChapter` (en partie : le passage du mixeur au chapitre voisin et le choix de sa première ou dernière scène ne sont pas observés) |
 | MIX-06 | spec seule |
 | MIX-07 | spec seule |
 | MIX-08 | spec seule |
@@ -176,4 +176,4 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | ECA-04 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` |
 | ECA-05 | spec seule |
 
-**Bilan :** 22 règles couvertes entièrement, 22 en partie, 4 attendues de la tranche 3 (MIX-14, CAM-05, CAM-06, CAM-10), 81 spec seule, sur 129.
+**Bilan :** 21 règles couvertes entièrement, 23 en partie, 4 attendues de la tranche 3 (MIX-14, CAM-05, CAM-06, CAM-10), 81 spec seule, sur 129.
