@@ -21,7 +21,8 @@ namespace Resonance.Features.AudioMixer
     /// </summary>
     public static class SceneNavigator
     {
-        /// <param name="sceneIndex">Index 0 de la scène courante dans son chapitre.</param>
+        /// <param name="sceneIndex">Index 0 de la scène courante dans son chapitre, ou -1 quand aucune
+        /// scène n'est sélectionnée.</param>
         /// <returns>La scène visée, ou <c>null</c> quand la flèche ne mène nulle part.</returns>
         public static SceneTarget? Target(int sceneIndex, int sceneCount, ChapterNeighbors neighbors, SceneMove move)
         {
