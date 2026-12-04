@@ -398,26 +398,28 @@ namespace Resonance.Features.AudioMixer
         [RelayCommand]
         public Task NextScene() => GoToSceneAsync(SceneMove.Next);
 
+        // SceneNavigator décide seulement si la cible est dans le chapitre courant. Sinon, on relit
+        // toujours le chapitre voisin (GoToAdjacentChapterSceneAsync) plutôt que de se fier à
+        // _neighbors, qui peut être périmé depuis le dernier RefreshChapterBoundaryFlagsAsync.
         private async Task GoToSceneAsync(SceneMove move)
         {
-            if (SceneTargetFor(move) is not SceneTarget target) return;
-            if (target.ChapterOffset == 0)
+            if (SceneTargetFor(move) is { ChapterOffset: 0 } target)
             {
                 SelectedScene = Scenes[target.SceneIndex];
                 return;
             }
-            await GoToAdjacentChapterSceneAsync(target.ChapterOffset, target.SceneIndex);
+            await GoToAdjacentChapterSceneAsync(direction: move == SceneMove.Next ? 1 : -1);
         }
 
         /// <summary>
-        /// Franchit une limite de chapitre depuis PrevScene/NextScene : bascule sur la scène
-        /// sceneIndex du chapitre précédent (direction -1) ou suivant (direction +1), choisie par
-        /// SceneNavigator. Ne fait rien si ce chapitre n'existe pas ou n'a aucune scène - cf.
+        /// Franchit une limite de chapitre depuis PrevScene/NextScene : bascule sur la dernière
+        /// scène du chapitre précédent (direction -1) ou la première du chapitre suivant
+        /// (direction +1). Ne fait rien si ce chapitre n'existe pas ou n'a aucune scène - cf.
         /// RefreshChapterBoundaryFlagsAsync, qui garde CanGoPrevScene/CanGoNextScene cohérents avec
         /// cette même condition pour que la flèche soit désactivée dans ce cas plutôt que de
         /// sembler active sans rien faire.
         /// </summary>
-        private async Task GoToAdjacentChapterSceneAsync(int direction, int sceneIndex)
+        private async Task GoToAdjacentChapterSceneAsync(int direction)
         {
             if (SelectedSession == null) return;
             var sessionIndex = Sessions.IndexOf(SelectedSession);
@@ -435,9 +437,7 @@ namespace Resonance.Features.AudioMixer
             _suppressHandlers = false;
             await RefreshChapterBoundaryFlagsAsync();
 
-            // Le chapitre vient d'être relu : si son nombre de scènes a baissé depuis le calcul de
-            // _neighbors, on retombe sur sa dernière scène plutôt que de sortir de la liste.
-            SelectedScene = targetScenes[Math.Min(sceneIndex, targetScenes.Count - 1)];
+            SelectedScene = direction > 0 ? targetScenes[0] : targetScenes[^1];
         }
 
         // Empêche deux chargements de scène concurrents (l'UI est bloquée pendant le chargement,
