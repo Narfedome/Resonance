@@ -19,6 +19,13 @@ public class FeedbackRulesTests
         Assert.False(FeedbackRules.CanSend(new string('a', FeedbackRules.MaxSummaryLength + 1), "détail"));
 
     [Fact]
+    public void CanSend_RejectsTooLongDetails()
+    {
+        Assert.False(FeedbackRules.CanSend("résumé", new string('a', FeedbackRules.MaxDetailsLength + 1)));
+        Assert.True(FeedbackRules.CanSend("résumé", new string('a', FeedbackRules.MaxDetailsLength)));
+    }
+
+    [Fact]
     public void Tail_KeepsLastLines()
     {
         var log = string.Join("\r\n", Enumerable.Range(1, 50).Select(i => $"ligne {i}")) + "\r\n";

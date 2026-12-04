@@ -6,6 +6,8 @@ Décrire Resonance tel qu'il est au 2026-12-04, comportement visible par comport
 
 Pourquoi : qu'un jalon futur sache ce qu'il ne doit pas casser. Chaque règle porte un identifiant stable (`MIX-12`) qu'un jalon cite quand il la modifie, et qu'une revue vérifie quand il ne doit pas la toucher.
 
+La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-02-resonance-couverture.md`.
+
 ## Buts, hors périmètre, échec
 
 **Buts**

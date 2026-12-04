@@ -826,6 +826,20 @@ public class LibraryDataServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task GetItemsPage_OrdersByCategory_ThenByInsertion()
+    {
+        await Service.SaveLibraryItemAsync(MakeTrack("B1", category: "B"));
+        await Service.SaveLibraryItemAsync(MakeTrack("A1", category: "A"));
+        await Service.SaveLibraryItemAsync(MakeTrack("B2", category: "B"));
+        await Service.SaveLibraryItemAsync(MakeTrack("A2", category: "A"));
+        await Service.SaveLibraryItemAsync(MakeTrack("N1"));
+
+        var page = await Service.GetItemsPageAsync(typeof(Track), 0, 10);
+
+        Assert.Equal(new[] { "N1", "A1", "A2", "B1", "B2" }, page.Select(t => t.Title).ToArray());
+    }
+
+    [Fact]
     public async Task FindTrackByHash_FindsDuplicate_ButExcludesSelf()
     {
         var track = MakeTrack("Original", hash: "AAA");
