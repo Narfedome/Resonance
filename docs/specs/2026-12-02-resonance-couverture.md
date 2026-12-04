@@ -10,7 +10,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | MIX-02 | spec seule |
 | MIX-03 | spec seule |
 | MIX-04 | spec seule |
-| MIX-05 | `SceneNavigatorTests.Next_InsideTheChapter_GoesToTheNextScene`, `SceneNavigatorTests.Previous_InsideTheChapter_GoesToThePreviousScene`, `SceneNavigatorTests.Next_OnTheLastScene_GoesToTheFirstSceneOfTheNextChapter`, `SceneNavigatorTests.Previous_OnTheFirstScene_GoesToTheLastSceneOfThePreviousChapter`, `SceneNavigatorTests.Next_WhenTheNextChapterIsEmpty_GoesNowhere`, `SceneNavigatorTests.Previous_WithoutAPreviousChapter_GoesNowhere`, `SceneNavigatorTests.EmptyChapter_FallsThroughToTheNeighbourChapter` |
+| MIX-05 | `SceneNavigatorTests.Next_InsideTheChapter_GoesToTheNextScene`, `SceneNavigatorTests.Previous_InsideTheChapter_GoesToThePreviousScene`, `SceneNavigatorTests.Next_OnTheLastScene_GoesToTheFirstSceneOfTheNextChapter`, `SceneNavigatorTests.Previous_OnTheFirstScene_GoesToTheLastSceneOfThePreviousChapter`, `SceneNavigatorTests.Next_WhenTheNextChapterIsEmpty_GoesNowhere`, `SceneNavigatorTests.Previous_WithoutAPreviousChapter_GoesNowhere`, `SceneNavigatorTests.EmptyChapter_FallsThroughToTheNeighbourChapter`, `SceneNavigatorTests.NoSelectedScene_NextGoesToTheFirstScene_PreviousToThePreviousChapter` |
 | MIX-06 | spec seule |
 | MIX-07 | spec seule |
 | MIX-08 | spec seule |

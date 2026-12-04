@@ -36,5 +36,13 @@ public class SceneNavigatorTests
     {
         Assert.Equal(new SceneTarget(1, 0), SceneNavigator.Target(0, 0, new(null, 2), SceneMove.Next));
         Assert.Null(SceneNavigator.Target(0, 0, new(null, 2), SceneMove.Previous));
+        Assert.Equal(new SceneTarget(-1, 2), SceneNavigator.Target(0, 0, new(3, null), SceneMove.Previous));
+    }
+
+    [Fact]
+    public void NoSelectedScene_NextGoesToTheFirstScene_PreviousToThePreviousChapter()
+    {
+        Assert.Equal(new SceneTarget(0, 0), SceneNavigator.Target(-1, 3, new(2, null), SceneMove.Next));
+        Assert.Equal(new SceneTarget(-1, 1), SceneNavigator.Target(-1, 3, new(2, null), SceneMove.Previous));
     }
 }
