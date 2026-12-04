@@ -76,6 +76,51 @@ public class TrackSaveFailingLibraryDataService : ILibraryDataService
     public Task DeleteCategoryAsync(Type currentLibraryType, string name) => _inner.DeleteCategoryAsync(currentLibraryType, name);
 }
 
+/// <summary>
+/// Délègue tout à un vrai ISceneDataService mais annule le jeton juste après le premier
+/// SaveCampaignAsync terminé : simule l'utilisateur qui annule pendant la création des campagnes.
+/// </summary>
+public class CancellingSceneDataService : ISceneDataService
+{
+    private readonly ISceneDataService _inner;
+    private readonly CancellationTokenSource _cancellation;
+
+    public CancellingSceneDataService(ISceneDataService inner, CancellationTokenSource cancellation)
+    {
+        _inner = inner;
+        _cancellation = cancellation;
+    }
+
+    public async Task SaveCampaignAsync(Campaign campaign)
+    {
+        await _inner.SaveCampaignAsync(campaign);
+        _cancellation.Cancel();
+    }
+
+    public Task<List<Campaign>> GetCampaignsAsync() => _inner.GetCampaignsAsync();
+    public Task DeleteCampaignAsync(Campaign campaign) => _inner.DeleteCampaignAsync(campaign);
+    public Task ReorderCampaignsAsync(List<int> orderedCampaignIds) => _inner.ReorderCampaignsAsync(orderedCampaignIds);
+    public Task<List<Session>> GetSessionsAsync(int campaignId) => _inner.GetSessionsAsync(campaignId);
+    public Task SaveSessionAsync(Session session) => _inner.SaveSessionAsync(session);
+    public Task DeleteSessionAsync(Session session) => _inner.DeleteSessionAsync(session);
+    public Task ReorderSessionsAsync(List<int> orderedSessionIds) => _inner.ReorderSessionsAsync(orderedSessionIds);
+    public Task<List<Scene>> GetScenesAsync(int sessionId) => _inner.GetScenesAsync(sessionId);
+    public Task SaveSceneAsync(Scene scene) => _inner.SaveSceneAsync(scene);
+    public Task DeleteSceneAsync(Scene scene) => _inner.DeleteSceneAsync(scene);
+    public Task ReorderScenesAsync(List<int> orderedSceneIds) => _inner.ReorderScenesAsync(orderedSceneIds);
+    public Task<Scene> GetOrCreateOrphanSceneAsync() => _inner.GetOrCreateOrphanSceneAsync();
+    public Task<List<Scene>> GetFreeScenesAsync() => _inner.GetFreeScenesAsync();
+    public Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite) => _inner.CreateFreeSceneAsync(title, icon, isFavorite);
+    public Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId) => _inner.GetSceneTrackKindCountsAsync(sceneId);
+    public Task<List<SceneTrack>> GetSceneTracksAsync(int sceneId) => _inner.GetSceneTracksAsync(sceneId);
+    public Task SaveSceneTrackAsync(SceneTrack sceneTrack) => _inner.SaveSceneTrackAsync(sceneTrack);
+    public Task DeleteSceneTrackAsync(SceneTrack sceneTrack) => _inner.DeleteSceneTrackAsync(sceneTrack);
+    public Task UpdateSceneTrackAsync(int sceneTrackId, double volume, bool isLooping, bool autoPlay, bool fadeIn, bool fadeOut, bool isOneShot) => _inner.UpdateSceneTrackAsync(sceneTrackId, volume, isLooping, autoPlay, fadeIn, fadeOut, isOneShot);
+    public Task UpdateSceneTrackSettingsAsync(int sceneTrackId, double volume, bool isLooping, bool fadeIn, bool fadeOut) => _inner.UpdateSceneTrackSettingsAsync(sceneTrackId, volume, isLooping, fadeIn, fadeOut);
+    public Task UpdateSceneTrackVolumeAsync(int sceneTrackId, float volume) => _inner.UpdateSceneTrackVolumeAsync(sceneTrackId, volume);
+    public Task ReorderSceneTracksAsync(List<int> orderedSceneTrackIds) => _inner.ReorderSceneTracksAsync(orderedSceneTrackIds);
+}
+
 /// <summary>Construit un WAV PCM silencieux minimal mais réellement décodable par TagLibSharp.</summary>
 public static class TestAudioFile
 {
@@ -562,6 +607,30 @@ public class ImportExportServiceTests : IDisposable
         Assert.Equal(0, result.TracksCopied);
         Assert.Single(dest.Store.CopiedFiles);
         Assert.False(File.Exists(dest.Store.CopiedFiles[0]));
+    }
+
+    [Fact]
+    public async Task Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        await AddTrackAsync(source, "Taverne");
+        await AddTrackAsync(source, "Orage");
+        await source.Scenes.SaveCampaignAsync(new Campaign { Title = "C1" });
+        await source.Scenes.SaveCampaignAsync(new Campaign { Title = "C2" });
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
+
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        using var cancellation = new CancellationTokenSource();
+        var service = new ImportExportService(new CancellingSceneDataService(dest.Scenes, cancellation), dest.Library, dest.Store);
+
+        zipStream.Position = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(zipStream, cancellationToken: cancellation.Token));
+
+        Assert.Single(await dest.Scenes.GetCampaignsAsync());
+        var importedTitles = (await dest.Library.GetAllItemsTypeAsync(typeof(Track))).Select(t => t.Title).Order();
+        Assert.Equal(new[] { "Orage", "Taverne" }, importedTitles);
     }
 
     // --- Tests ajoutés pour les mutants survivants de Stryker ---
