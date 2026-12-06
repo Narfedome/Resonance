@@ -271,8 +271,8 @@
         <Setter Property="MinimumWidthRequest" Value="{DynamicResource AppMinTouchTarget}"/>
         <!-- "Text" embarque CapitalizeSentence (+ Suggestions/Spellcheck) : le clavier natif met une
              majuscule au premier caractère pendant la frappe, plutôt que de le corriger après coup en
-             code (cf. CampaignRules.CleanName, qui ne couvrait que Campagne/Chapitre/Scène et
-             seulement après sauvegarde). Tous les champs de texte de l'appli sont des noms/titres en
+             code (cf. CampaignRules.CleanName, qui ne couvre que Campagne/Chapitre/Scène et
+             seulement à l'enregistrement). Tous les champs de texte de l'appli sont des noms/titres en
              langage naturel : aucun besoin d'un clavier plus restrictif ici. -->
         <Setter Property="Keyboard" Value="Text"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
