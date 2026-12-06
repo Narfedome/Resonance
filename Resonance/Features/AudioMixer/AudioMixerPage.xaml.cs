@@ -192,7 +192,7 @@ public partial class AudioMixerPage : ContentPage
             return;
         // Une ambiance ne se range pas parmi les effets (et inversement) : sur Windows, les deux
         // listes sont côte à côte et un drop de l'une sur l'autre est possible.
-        if (dragged.IsOneShot != target.IsOneShot)
+        if (!ChannelRules.CanReorder(dragged.IsOneShot, target.IsOneShot))
             return;
 
         await UiErrors.RunAsync(() => _vm.ReorderChannelsAsync(dragged, target), "AudioMixerPage.OnChannelDrop");
