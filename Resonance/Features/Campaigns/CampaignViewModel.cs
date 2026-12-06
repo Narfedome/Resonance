@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Resonance.Components.Dialogs;
-using Resonance.Extensions;
 using Resonance.Features.AudioMixer;
 using Resonance.Models;
 using Resonance.Services;
@@ -228,24 +227,30 @@ namespace Resonance.Features.Campaigns
         /// </summary>
         public async Task ReorderRowsAsync(ExplorerRow dragged, ExplorerRow target)
         {
-            if (dragged == null || target == null || ReferenceEquals(dragged, target) || dragged.Depth != target.Depth)
+            if (dragged == null || target == null || !CampaignRules.CanReorder(TreeKeyOf(dragged), TreeKeyOf(target)))
                 return;
 
             switch (dragged)
             {
-                case CampaignRow draggedCampaign when target is CampaignRow:
+                case CampaignRow draggedCampaign:
                     await ReorderCampaignRowAsync(draggedCampaign, target);
                     break;
-                case SessionRow draggedSession when target is SessionRow targetSession:
-                    if (draggedSession.ParentCampaign.Id == targetSession.ParentCampaign.Id)
-                        await ReorderSessionRowAsync(draggedSession, target);
+                case SessionRow draggedSession:
+                    await ReorderSessionRowAsync(draggedSession, target);
                     break;
-                case SceneRow draggedScene when target is SceneRow targetScene:
-                    if (draggedScene.ParentSession.Id == targetScene.ParentSession.Id)
-                        await ReorderSceneRowAsync(draggedScene, target);
+                case SceneRow draggedScene:
+                    await ReorderSceneRowAsync(draggedScene, target);
                     break;
             }
         }
+
+        private static TreeItemKey TreeKeyOf(ExplorerRow row) => row switch
+        {
+            CampaignRow c => new TreeItemKey(CampaignLevel.Campaign, c.Campaign.Id, 0),
+            SessionRow s => new TreeItemKey(CampaignLevel.Chapter, s.Session.Id, s.ParentCampaign.Id),
+            SceneRow sc => new TreeItemKey(CampaignLevel.Scene, sc.Scene.Id, sc.ParentSession.Id),
+            _ => throw new NotSupportedException($"Unknown row type: {row.GetType()}"),
+        };
 
         // Rows contient TOUJOURS l'intégralité des frères d'un niveau visible au moment du drag
         // (Campagnes : jamais chargées à la demande ; Chapitres/Scènes : on ne peut voir/glisser une
@@ -300,20 +305,20 @@ namespace Resonance.Features.Campaigns
         public async Task Create()
         {
             var campaigns = Rows.OfType<CampaignRow>().Select(r => r.Campaign).ToList();
-            var (initialKind, initialCampaign, initialSession) = SelectedRow switch
+            var initialKind = ToCreateItemKind(CampaignRules.DefaultCreateLevel(SelectedRow is { } selected ? TreeKeyOf(selected).Level : null));
+            var (initialCampaign, initialSession) = SelectedRow switch
             {
-                CampaignRow c => (CreateItemKind.Session, c.Campaign, (Session?)null),
-                SessionRow s => (CreateItemKind.Scene, s.ParentCampaign, (Session?)s.Session),
-                SceneRow sc => (CreateItemKind.Scene, sc.ParentCampaign, (Session?)sc.ParentSession),
-                _ => (CreateItemKind.Campaign, (Campaign?)null, (Session?)null),
+                CampaignRow c => (c.Campaign, (Session?)null),
+                SessionRow s => (s.ParentCampaign, (Session?)s.Session),
+                SceneRow sc => (sc.ParentCampaign, (Session?)sc.ParentSession),
+                _ => ((Campaign?)null, (Session?)null),
             };
 
             var dialogViewModel = new CreateItemDialogViewModel(campaigns, _sceneDataService.GetSessionsAsync, initialKind, initialCampaign, initialSession);
             if (await ShowDialogAsync(new CreateItemDialog(dialogViewModel)) != true) return;
 
-            string name = dialogViewModel.Name.Trim();
-            if (string.IsNullOrWhiteSpace(name)) return;
-            name = name.CapitalizeFirst();
+            var name = CampaignRules.CleanName(dialogViewModel.Name);
+            if (name == null) return;
 
             switch (dialogViewModel.SelectedKind)
             {
@@ -358,6 +363,14 @@ namespace Resonance.Features.Campaigns
             }
         }
 
+        private static CreateItemKind ToCreateItemKind(CampaignLevel level) => level switch
+        {
+            CampaignLevel.Campaign => CreateItemKind.Campaign,
+            CampaignLevel.Chapter => CreateItemKind.Session,
+            CampaignLevel.Scene => CreateItemKind.Scene,
+            _ => throw new NotSupportedException($"Unknown campaign level: {level}"),
+        };
+
         // ── Édition (réutilise le formulaire de création, type verrouillé) ───
 
         // Réutilise CreateItemDialog plutôt qu'un simple prompt texte : puisque le Campagne/Chapitre
@@ -376,10 +389,10 @@ namespace Resonance.Features.Campaigns
                     var dialogViewModel = new CreateItemDialogViewModel(campaigns, _sceneDataService.GetSessionsAsync,
                         CreateItemKind.Campaign, null, null, campaignRow.Campaign.Title, lockType: true);
                     if (await ShowDialogAsync(new CreateItemDialog(dialogViewModel)) != true) return;
-                    string name = dialogViewModel.Name.Trim();
-                    if (string.IsNullOrWhiteSpace(name)) return;
+                    var name = CampaignRules.CleanName(dialogViewModel.Name);
+                    if (name == null) return;
 
-                    campaignRow.Campaign.Title = name.CapitalizeFirst();
+                    campaignRow.Campaign.Title = name;
                     await _sceneDataService.SaveCampaignAsync(campaignRow.Campaign);
                     break;
                 }
@@ -388,10 +401,10 @@ namespace Resonance.Features.Campaigns
                     var dialogViewModel = new CreateItemDialogViewModel(campaigns, _sceneDataService.GetSessionsAsync,
                         CreateItemKind.Session, sessionRow.ParentCampaign, null, sessionRow.Session.Title, lockType: true);
                     if (await ShowDialogAsync(new CreateItemDialog(dialogViewModel)) != true) return;
-                    string name = dialogViewModel.Name.Trim();
-                    if (string.IsNullOrWhiteSpace(name) || dialogViewModel.SelectedCampaign == null) return;
+                    var name = CampaignRules.CleanName(dialogViewModel.Name);
+                    if (name == null || dialogViewModel.SelectedCampaign == null) return;
 
-                    sessionRow.Session.Title = name.CapitalizeFirst();
+                    sessionRow.Session.Title = name;
                     bool moved = dialogViewModel.SelectedCampaign.Id != sessionRow.Session.CampaignId;
                     sessionRow.Session.CampaignId = dialogViewModel.SelectedCampaign.Id;
                     if (moved)
@@ -419,10 +432,10 @@ namespace Resonance.Features.Campaigns
                     var dialogViewModel = new CreateItemDialogViewModel(campaigns, _sceneDataService.GetSessionsAsync,
                         CreateItemKind.Scene, sceneRow.ParentCampaign, sceneRow.ParentSession, sceneRow.Scene.Title, lockType: true);
                     if (await ShowDialogAsync(new CreateItemDialog(dialogViewModel)) != true) return;
-                    string name = dialogViewModel.Name.Trim();
-                    if (string.IsNullOrWhiteSpace(name) || dialogViewModel.SelectedCampaign == null || dialogViewModel.SelectedSession == null) return;
+                    var name = CampaignRules.CleanName(dialogViewModel.Name);
+                    if (name == null || dialogViewModel.SelectedCampaign == null || dialogViewModel.SelectedSession == null) return;
 
-                    sceneRow.Scene.Title = name.CapitalizeFirst();
+                    sceneRow.Scene.Title = name;
                     bool moved = dialogViewModel.SelectedSession.Id != sceneRow.Scene.SessionId;
                     sceneRow.Scene.SessionId = dialogViewModel.SelectedSession.Id;
                     if (moved)
