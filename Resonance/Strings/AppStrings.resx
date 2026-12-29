@@ -953,6 +953,9 @@
   <data name="ImportExportImportSummary" xml:space="preserve">
     <value>{0} campagne(s) importée(s), {1} piste(s) copiée(s), {2} réutilisée(s), {3} rejetée(s).</value>
   </data>
+  <data name="ImportExportFreeScenesSummary" xml:space="preserve">
+    <value>{0} scène(s) libre(s) importée(s).</value>
+  </data>
   <data name="ImportExportRejectDetails" xml:space="preserve">
     <value>Détail des rejets : {0} hash invalide, {1} audio illisible, {2} entrée manquante, {3} autre.</value>
   </data>

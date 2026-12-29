@@ -343,9 +343,9 @@ namespace Resonance.Services
 
             // Ordre volontaire en 3 temps plutôt qu'un traitement des campagnes interfolé avec les
             // pistes : 1) toute la bibliothèque (pistes, sorts, catégories) d'abord, aucune campagne
-            // n'en dépend jamais dans l'autre sens ; 2) la structure Campagne/Chapitre/Scène, sans
-            // aucune référence à une piste ; 3) le lien scène-piste (SceneTrack) en dernier, une fois
-            // que les deux existent des deux côtés (trackIdMap complet, scènes créées).
+            // n'en dépend jamais dans l'autre sens ; 2) la structure Campagne/Chapitre/Scène et les
+            // scènes libres, sans aucune référence à une piste ; 3) le lien scène-piste (SceneTrack) en
+            // dernier, une fois que les deux existent des deux côtés (trackIdMap complet, scènes créées).
             await ImportTracksAsync(zip, manifest.Tracks, result, trackIdMap, progress, cancellationToken);
 
             if (manifest.Library != null)
@@ -365,6 +365,14 @@ namespace Resonance.Services
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await ImportCampaignStructureAsync(campaignExport, result, sceneLinks);
+            }
+
+            foreach (var freeSceneExport in manifest.FreeScenes)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var scene = await _sceneDataService.CreateFreeSceneAsync(freeSceneExport.Title, freeSceneExport.Icon, freeSceneExport.IsFavorite);
+                result.FreeScenesImported++;
+                sceneLinks.Add((freeSceneExport, scene.Id));
             }
 
             foreach (var (sceneExport, newSceneId) in sceneLinks)
@@ -692,8 +700,8 @@ namespace Resonance.Services
         }
 
         /// <summary>
-        /// Crée les SceneTrack (lien scène-piste) d'une scène déjà créée par
-        /// ImportCampaignStructureAsync, une fois la bibliothèque de pistes entièrement importée.
+        /// Crée les SceneTrack (lien scène-piste) d'une scène déjà créée, de campagne ou libre, une fois
+        /// la bibliothèque de pistes entièrement importée.
         /// </summary>
         private async Task ImportSceneTracksAsync(SceneExport sceneExport, int sceneId, Dictionary<int, int> trackIdMap)
         {
