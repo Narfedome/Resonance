@@ -19,7 +19,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | MIX-11 | `ChannelStripViewModelTests.OneShot_RestartsFromTheBeginningOnEveryTap_WithoutPausing`, `ChannelStripViewModelTests.OneShot_NeverLoops_AndLoopingComesBackWhenItIsTurnedOff`, `DataServiceTests.GetSceneTrackKindCounts_SplitsLoopsAndOneShots` (en partie : la répartition entre les tranches et les pads n'est pas observée) |
 | MIX-12 | spec seule |
 | MIX-13 | spec seule |
-| MIX-14 | tranche 3 |
+| MIX-14 | `ChannelRulesTests.ChannelRules_CanReorder_OnlyWithinAFamily` |
 | MIX-15 | spec seule |
 | MIX-16 | spec seule |
 | MIX-17 | `DataServiceTests.UpdateSceneTrack_PersistsEverySetting` |
@@ -48,12 +48,12 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | CAM-02 | spec seule |
 | CAM-03 | spec seule |
 | CAM-04 | spec seule |
-| CAM-05 | tranche 3 |
-| CAM-06 | tranche 3 |
+| CAM-05 | `CampaignRulesTests.DefaultCreateLevel_FollowsTheSelectedRow` (en partie : le pré-remplissage du parent et le fait que le type et le parent restent modifiables ne sont pas observés) |
+| CAM-06 | `CampaignRulesTests.CleanName_TrimsAndCapitalizes`, `CampaignRulesTests.CleanName_Blank_IsNull` |
 | CAM-07 | spec seule |
 | CAM-08 | spec seule |
 | CAM-09 | `DataServiceTests.DeleteScene_CascadesToSceneTracks`, `DataServiceTests.DeleteSession_CascadesToScenesAndSceneTracks`, `DataServiceTests.DeleteCampaign_CascadesToSessionsScenesAndSceneTracks_WithoutTouchingOthers`, `DataServiceTests.DeleteCampaign_SessionAndScene_RemoveTheItemItself` (en partie : la confirmation n'est pas observée) |
-| CAM-10 | tranche 3 |
+| CAM-10 | `CampaignRulesTests.CanReorder_OnlyBetweenSiblings` (en partie : l'absence de message n'est pas observée) |
 | CAM-11 | spec seule |
 | CAM-12 | spec seule |
 | CAM-13 | spec seule |
@@ -176,4 +176,4 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | ECA-04 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` |
 | ECA-05 | spec seule |
 
-**Bilan :** 21 règles couvertes entièrement, 23 en partie, 4 attendues de la tranche 3 (MIX-14, CAM-05, CAM-06, CAM-10), 81 spec seule, sur 129.
+**Bilan :** 23 règles couvertes entièrement, 25 en partie, 81 spec seule, sur 129.
