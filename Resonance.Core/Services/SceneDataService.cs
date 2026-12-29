@@ -178,14 +178,29 @@ namespace Resonance.Services
             return new List<Scene> { await GetOrCreateOrphanSceneAsync() };
         }
 
+        /// <summary>
+        /// Les scènes libres proposées à l'export, dans leur ordre : toutes, sauf la scène par défaut
+        /// encore intacte (ni renommée, ni remplie). N'en crée aucune.
+        /// </summary>
+        public async Task<List<Scene>> GetExportableFreeScenesAsync()
+        {
+            var scenes = await GetScenesAsync(OrphanSceneSessionId);
+            var exportable = new List<Scene>();
+            foreach (var scene in scenes)
+            {
+                if (scene.Title != FreeformDefaultTitle || (await GetSceneTracksAsync(scene.Id)).Count > 0)
+                    exportable.Add(scene);
+            }
+            return exportable;
+        }
+
         /// <summary>Crée une scène libre, placée en dernier.</summary>
         public async Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite)
         {
-            await _db.Initialization;
-            // Stryker disable once all : requête traduite en SQL par SQLite-net (cf. Resonance.Tests/stryker-config.json)
-            var count = await _db.Connection.Table<SceneEntity>()
-                .Where(e => e.SessionId == OrphanSceneSessionId)
-                .CountAsync();
+            // Le nombre de scènes ne suffit pas : après des suppressions, il tombe sur une place
+            // déjà prise.
+            var freeScenes = await GetScenesAsync(OrphanSceneSessionId);
+            var position = freeScenes.Count == 0 ? 0 : freeScenes.Max(s => s.Position) + 1;
 
             var scene = new Scene
             {
@@ -193,7 +208,7 @@ namespace Resonance.Services
                 Title = title,
                 Icon = icon,
                 IsFavorite = isFavorite,
-                Position = count
+                Position = position
             };
             await SaveSceneAsync(scene);
             return scene;
@@ -368,6 +383,7 @@ namespace Resonance.Services
         Task ReorderScenesAsync(List<int> orderedSceneIds);
         Task<Scene> GetOrCreateOrphanSceneAsync();
         Task<List<Scene>> GetFreeScenesAsync();
+        Task<List<Scene>> GetExportableFreeScenesAsync();
         Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite);
         Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId);
 

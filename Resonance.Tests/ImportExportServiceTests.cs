@@ -110,6 +110,7 @@ public class CancellingSceneDataService : ISceneDataService
     public Task ReorderScenesAsync(List<int> orderedSceneIds) => _inner.ReorderScenesAsync(orderedSceneIds);
     public Task<Scene> GetOrCreateOrphanSceneAsync() => _inner.GetOrCreateOrphanSceneAsync();
     public Task<List<Scene>> GetFreeScenesAsync() => _inner.GetFreeScenesAsync();
+    public Task<List<Scene>> GetExportableFreeScenesAsync() => _inner.GetExportableFreeScenesAsync();
     public Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite) => _inner.CreateFreeSceneAsync(title, icon, isFavorite);
     public Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId) => _inner.GetSceneTrackKindCountsAsync(sceneId);
     public Task<List<SceneTrack>> GetSceneTracksAsync(int sceneId) => _inner.GetSceneTracksAsync(sceneId);
