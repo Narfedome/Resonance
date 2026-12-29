@@ -76,7 +76,7 @@ _À éviter_ : master
 ### Partage et accueil
 
 **Pack** :
-Fichier `.dmpack` produit par l'export, qui contient une campagne, la bibliothèque ou les deux selon son niveau.
+Fichier `.dmpack` produit par l'export, qui contient, selon son niveau, une campagne, des scènes libres, la bibliothèque ou le tout.
 _À éviter_ : archive, sauvegarde (pour le fichier)
 
 **Accueil** :

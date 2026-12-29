@@ -112,6 +112,11 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | IOX-14 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` (en partie : le rafraîchissement des listes et l'absence de bilan ne sont pas observés) |
 | IOX-15 | `SamplePackTests.Import_SamplePack_CreatesOneCampaignWithPlayableScenes` (en partie : l'anglais par défaut et les propositions à l'accueil et dans les Réglages ne sont pas observés) |
 | IOX-16 | spec seule |
+| IOX-17 | à couvrir, jalon « export des scènes libres », tranche 1 |
+| IOX-18 | à couvrir, jalon « export des scènes libres », tranche 2 |
+| IOX-19 | à couvrir, jalon « export des scènes libres », tranche 1 |
+| IOX-20 | spec seule |
+| IOX-21 | à couvrir, jalon « export des scènes libres », tranche 1 |
 
 ## Accueil et visites guidées (`ACC`)
 
@@ -170,10 +175,10 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 
 | Règle | Tests |
 |---|---|
-| ECA-01 | spec seule |
+| ECA-01 | retirée |
 | ECA-02 | spec seule |
 | ECA-03 | `SamplePackTests.Import_BothSamplePacks_SharesTracks_ButDuplicatesCampaign` (en partie : le second import est celui du pack de l'autre langue ; le rechargement du même pack et l'avertissement ne sont pas observés) |
 | ECA-04 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` |
 | ECA-05 | spec seule |
 
-**Bilan :** 17 règles couvertes entièrement, 31 en partie, 81 spec seule, sur 129.
+**Bilan :** 17 règles couvertes entièrement, 31 en partie, 81 spec seule, 1 retirée, 4 à couvrir par le jalon « export des scènes libres », sur 134.

@@ -52,6 +52,11 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 - **D4 (2026-12-04)** Forme retenue : approche A, écran par écran avec règles numérotées.
 - **D5 (2026-12-04)** Le vocabulaire du domaine est celui de `CONTEXT.md` : chapitre (pas session), canal, piste, ambiance et effet, scène libre et favorite, catégorie, pack, empreinte et doublon, arrêter / éteindre / couper, volume général et volume du canal, accueil et visite guidée, démarrage auto. La spec et les jalons suivants l'emploient.
 - **D6 (2026-12-04)** Le jalon comprend aussi des tests de caractérisation qui figent des règles, sans changer de comportement : couche unitaire seule (`Resonance.Tests`) ; les décisions de navigation du mixeur et de formulaire des Campagnes sont extraites en fonctions pures dans `Resonance.Core` pour être testables ; une annexe relie chaque règle à ses tests.
+- **D7 (2026-12-29)** Jalon « export des scènes libres » : les scènes libres entrent dans la sauvegarde complète, et un cinquième niveau d'export, « Scènes libres », en exporte une seule ou toutes, toujours avec leurs canaux et leur audio. Raison : l'écart ECA-01 faisait perdre les scènes libres à qui changeait d'appareil, et une scène libre se partage facilement puisqu'elle sert dans n'importe quelle partie. Écartés pour ce jalon : une liste à cocher, l'export depuis « Mes scènes libres », une variante sans audio (il n'en resterait qu'un nom et une icône).
+- **D8 (2026-12-29)** Une scène libre importée est toujours créée à neuf, comme une campagne (IOX-08), même si elle existe déjà ; elle garde son icône et son statut de favorite. Écarté : ignorer une scène identique, car deux scènes de même nom peuvent avoir des réglages différents.
+- **D9 (2026-12-29)** La scène libre par défaut n'est pas exportée tant qu'elle est vide et jamais renommée : sinon chaque restauration en ajouterait une de plus.
+- **D10 (2026-12-29)** Le format des packs garde sa version. Une ancienne version de l'appli importe donc une nouvelle sauvegarde complète sans ses scènes libres et sans prévenir, mais refuse un pack du niveau « Scènes libres ». Raison : refuser toute la sauvegarde priverait aussi des campagnes et de la bibliothèque. Écarté : une nouvelle version de format, refusée en bloc par les anciennes applis.
+- **D11 (2026-12-29)** Le bilan d'import compte les scènes libres importées, seulement s'il y en a.
 
 ### Choix de Claude
 
@@ -202,11 +207,13 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 
 **Export**
 
-- **IOX-02** Quatre niveaux : structure seule d'une campagne (sans canaux ni audio) ; structure avec canaux d'une campagne (réglages des canaux et audio utilisé) ; bibliothèque seule ; sauvegarde complète (toutes les campagnes avec canaux, toute la bibliothèque y compris les pistes inutilisées, les catégories).
+- **IOX-02** Cinq niveaux : structure seule d'une campagne (sans canaux ni audio) ; structure avec canaux d'une campagne (réglages des canaux et audio utilisé) ; scènes libres (une seule ou toutes, avec canaux et audio utilisé) ; bibliothèque seule ; sauvegarde complète (toutes les campagnes avec canaux, toutes les scènes libres avec canaux, toute la bibliothèque y compris les pistes inutilisées, les catégories).
 - **IOX-03** Les deux premiers niveaux demandent une campagne ; sans campagne choisie, un message le dit.
-- **IOX-04** Le fichier est nommé d'après le niveau, la campagne le cas échéant, et la date.
+- **IOX-04** Le fichier est nommé d'après le niveau, la campagne ou la scène libre choisie le cas échéant, et la date.
 - **IOX-05** On choisit l'emplacement, une progression avance piste par piste, et on peut annuler.
 - **IOX-06** Une piste dont le fichier a disparu est omise de l'export sans message.
+- **IOX-17** La scène libre par défaut n'est jamais exportée tant qu'elle est vide et n'a pas été renommée. Les autres scènes libres le sont, même vides.
+- **IOX-18** Au niveau « Scènes libres », on choisit toutes les scènes (par défaut) ou une seule. S'il n'y en a aucune à exporter, un message le dit et aucun fichier n'est créé.
 
 **Import : refus en bloc**
 
@@ -219,8 +226,11 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 - **IOX-10** Une piste est rejetée individuellement si son empreinte ne correspond pas, si son fichier manque dans le zip ou si ce n'est pas de l'audio. Les canaux qui l'utilisaient sont omis.
 - **IOX-11** Les catégories des pistes importées sont créées si elles manquent.
 - **IOX-12** Les sorts et leurs catégories des anciens packs sont ignorés.
-- **IOX-13** À la fin, un bilan donne les campagnes importées, les pistes copiées, réutilisées et rejetées (avec les causes de rejet s'il y en a) et la durée de chaque étape.
+- **IOX-13** À la fin, un bilan donne les campagnes importées, les scènes libres importées s'il y en a, les pistes copiées, réutilisées et rejetées (avec les causes de rejet s'il y en a) et la durée de chaque étape.
 - **IOX-14** Annuler un import garde ce qui est déjà importé, rafraîchit les listes et n'affiche pas de bilan.
+- **IOX-19** Chaque scène libre du pack est créée à neuf, même si elle existe déjà, à la suite des scènes libres présentes et dans l'ordre du pack. Elle garde son nom, son icône, son statut de favorite et les réglages de ses canaux.
+- **IOX-20** L'import ne change pas la scène ouverte dans le mixeur.
+- **IOX-21** Un pack fait avant l'arrivée des scènes libres dans l'export s'importe comme avant. Une version de l'appli antérieure à cette arrivée importe une nouvelle sauvegarde complète sans ses scènes libres et sans prévenir, et refuse un pack du niveau « Scènes libres ».
 
 **Campagne d'exemple**
 
@@ -284,7 +294,7 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 
 Imperfections de l'existant, acceptées pour l'instant. Un jalon peut les corriger ; ce ne sont pas des régressions à protéger.
 
-- **ECA-01** Les scènes libres ne sont ni exportées ni importées, à aucun niveau, sauvegarde complète comprise.
+- **ECA-01** Retirée (2026-12-29) : les scènes libres sont exportées et importées (D7, IOX-17 à IOX-21).
 - **ECA-02** Annuler un export peut laisser un fichier partiel à l'emplacement choisi. Il sera refusé à l'import (IOX-07).
 - **ECA-03** Recharger la campagne d'exemple crée une seconde copie de la campagne (IOX-16 prévient seulement).
 - **ECA-04** Annuler un import ne revient pas en arrière sur ce qui était déjà importé (IOX-14).
