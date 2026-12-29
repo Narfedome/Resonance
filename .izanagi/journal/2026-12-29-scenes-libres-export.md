@@ -33,3 +33,5 @@ Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
 - Tâche 4 : mineur : `Export_OneFreeScene_ContainsOnlyItAndItsTracks` ne contrôle pas que `Library` est absente du manifeste (Nit)
 - Tâche 4 : terminée (commits 1b82980..198a2fd, 1 constat noté)
 - Décision : la tâche 5 corrige aussi `TourImportBody`, parce que l'import ajoute désormais des scènes libres et que ce texte ne cite que les campagnes. Si c'est faux : un texte à remettre.
+- Tâche 5 : mineur : la bulle de visite `TourExportCampaignTitle` (« Quelle campagne ») garde son titre alors que son corps parle aussi des scènes libres (Jugement)
+- Tâche 5 : terminée (commits 797079b..956d044, 1 constat noté)
