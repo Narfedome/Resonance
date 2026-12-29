@@ -48,3 +48,4 @@ Tranche 2 : fusionnée, 2 tours de revue, niveau normal
 - Jugement présenté à l'utilisateur, laissé sauf avis contraire : une scène libre nommée exactement « Freeform » et vide n'est pas exportée. Raison : cas rare, scène vide, critère fixé par le plan.
 - Jugement présenté, laissé sauf avis contraire : la bulle « Campagne ou scènes libres » vise la seule ligne « Campagne ». Raison : la visite s'ouvre au niveau par défaut, où cette ligne est visible.
 - Jugement présenté, laissé sauf avis contraire : assertions répétées dans deux tests sur « Taverne ».
+- Tour 1, corrections : Important et Nits corrigés (commits 8140921, fd8d23a) ; IOX-02 est couverte entièrement.
