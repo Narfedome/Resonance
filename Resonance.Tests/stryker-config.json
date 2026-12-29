@@ -7,7 +7,10 @@
       "**/Services/ImportExportService.cs",
       "**/Services/TrackTagHelper.cs",
       "**/Services/TextSearch.cs",
+      "**/Features/AudioMixer/ChannelRules.cs",
       "**/Features/AudioMixer/ChannelStripViewModel.cs",
+      "**/Features/AudioMixer/SceneNavigator.cs",
+      "**/Features/Campaigns/CampaignRules.cs",
       "**/Features/Library/LibraryMultiSelection.cs",
       "**/Data/EntityMapping.cs",
       "**/Data/AppDatabase.cs"
