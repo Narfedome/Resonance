@@ -706,6 +706,76 @@ public class ImportExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task FullBackup_WritesFreeScenes_WithIconFavoriteAndChannels()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        var track = await AddTrackAsync(source, "Brouhaha");
+        var scene = await source.Scenes.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: true);
+        await source.Scenes.SaveSceneTrackAsync(new SceneTrack
+        {
+            SceneId = scene.Id,
+            Track = track,
+            Volume = 0.4,
+            Position = 0,
+            AutoPlay = true,
+            IsLooping = false,
+            FadeIn = true,
+            FadeOut = true,
+            IsOneShot = true
+        });
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
+
+        var manifest = await ReadManifestAsync(zipStream);
+        Assert.Equal(1, manifest.FormatVersion);
+        var freeScene = Assert.Single(manifest.FreeScenes);
+        Assert.Equal("Taverne", freeScene.Title);
+        Assert.Equal("tavern", freeScene.Icon);
+        Assert.True(freeScene.IsFavorite);
+        var channel = Assert.Single(freeScene.SceneTracks);
+        Assert.Equal(track.Id, channel.TrackId);
+        Assert.Equal(0.4, channel.Volume);
+        Assert.Equal(0, channel.Position);
+        Assert.True(channel.AutoPlay);
+        Assert.False(channel.IsLooping);
+        Assert.True(channel.FadeIn);
+        Assert.True(channel.FadeOut);
+        Assert.True(channel.IsOneShot);
+    }
+
+    [Fact]
+    public async Task FullBackup_LeavesOutTheUntouchedDefaultScene()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        Assert.Single(await source.Scenes.GetFreeScenesAsync());
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
+
+        Assert.Empty((await ReadManifestAsync(zipStream)).FreeScenes);
+    }
+
+    [Fact]
+    public async Task StructureWithChannels_DoesNotContainFreeScenes()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        var campaign = new Campaign { Title = "C" };
+        await source.Scenes.SaveCampaignAsync(campaign);
+        var freeSceneTrack = await AddTrackAsync(source, "Brouhaha");
+        var freeScene = await source.Scenes.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: false);
+        await source.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = freeScene.Id, Track = freeSceneTrack });
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.StructureWithChannels, CampaignId = campaign.Id }, zipStream);
+
+        var manifest = await ReadManifestAsync(zipStream);
+        Assert.Equal("C", Assert.Single(manifest.Campaigns).Title);
+        Assert.Empty(manifest.FreeScenes);
+        Assert.Empty(manifest.Tracks);
+    }
+
+    [Fact]
     public async Task Import_PackFromBeforeSpellsWereRemoved_IgnoresSpellsAndTheirCategories()
     {
         // Manifeste au format des anciens exports : liste "Spells" et catégories de type "Spell".

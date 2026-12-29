@@ -97,6 +97,18 @@ namespace Resonance.Services
                         cancellationToken.ThrowIfCancellationRequested();
                         manifest.Campaigns.Add(await BuildCampaignExportAsync(c, includeChannels: true, trackIdsToInclude, cancellationToken));
                     }
+                    foreach (var scene in await _sceneDataService.GetExportableFreeScenesAsync())
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        manifest.FreeScenes.Add(new FreeSceneExport
+                        {
+                            Id = scene.Id,
+                            Title = scene.Title,
+                            Icon = scene.Icon,
+                            IsFavorite = scene.IsFavorite,
+                            SceneTracks = await BuildSceneTrackExportsAsync(scene.Id, trackIdsToInclude)
+                        });
+                    }
                     foreach (var t in (await _libraryDataService.GetAllItemsTypeAsync(typeof(Track))).OfType<Track>())
                         trackIdsToInclude.Add(t.Id);
 
@@ -184,23 +196,7 @@ namespace Resonance.Services
                     var sceneExport = new SceneExport { Id = scene.Id, Title = scene.Title };
 
                     if (includeChannels)
-                    {
-                        foreach (var sceneTrack in await _sceneDataService.GetSceneTracksAsync(scene.Id))
-                        {
-                            trackIdsToInclude.Add(sceneTrack.Track.Id);
-                            sceneExport.SceneTracks.Add(new SceneTrackExport
-                            {
-                                TrackId = sceneTrack.Track.Id,
-                                Volume = sceneTrack.Volume,
-                                Position = sceneTrack.Position,
-                                AutoPlay = sceneTrack.AutoPlay,
-                                IsLooping = sceneTrack.IsLooping,
-                                FadeIn = sceneTrack.FadeIn,
-                                FadeOut = sceneTrack.FadeOut,
-                                IsOneShot = sceneTrack.IsOneShot
-                            });
-                        }
-                    }
+                        sceneExport.SceneTracks = await BuildSceneTrackExportsAsync(scene.Id, trackIdsToInclude);
 
                     sessionExport.Scenes.Add(sceneExport);
                 }
@@ -209,6 +205,30 @@ namespace Resonance.Services
             }
 
             return campaignExport;
+        }
+
+        /// <summary>Les canaux d'une scène, de campagne ou libre ; ajoute leurs pistes à celles du pack.</summary>
+        private async Task<List<SceneTrackExport>> BuildSceneTrackExportsAsync(int sceneId, HashSet<int> trackIdsToInclude)
+        {
+            var sceneTrackExports = new List<SceneTrackExport>();
+
+            foreach (var sceneTrack in await _sceneDataService.GetSceneTracksAsync(sceneId))
+            {
+                trackIdsToInclude.Add(sceneTrack.Track.Id);
+                sceneTrackExports.Add(new SceneTrackExport
+                {
+                    TrackId = sceneTrack.Track.Id,
+                    Volume = sceneTrack.Volume,
+                    Position = sceneTrack.Position,
+                    AutoPlay = sceneTrack.AutoPlay,
+                    IsLooping = sceneTrack.IsLooping,
+                    FadeIn = sceneTrack.FadeIn,
+                    FadeOut = sceneTrack.FadeOut,
+                    IsOneShot = sceneTrack.IsOneShot
+                });
+            }
+
+            return sceneTrackExports;
         }
 
         private async Task<LibraryExport> BuildLibraryExportAsync()
