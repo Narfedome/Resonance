@@ -269,6 +269,9 @@ namespace Resonance.Features.ImportExport
                     Loc["ImportExportImportSummary"],
                     result.CampaignsImported, result.TracksCopied, result.TracksReused, result.TracksRejected);
 
+                if (result.FreeScenesImported > 0)
+                    summary += "\n" + string.Format(Loc["ImportExportFreeScenesSummary"], result.FreeScenesImported);
+
                 // Le détail des causes de rejet n'a d'intérêt que s'il y a effectivement des rejets -
                 // évite d'alourdir le message pour le cas normal (aucune piste rejetée).
                 if (result.TracksRejected > 0)

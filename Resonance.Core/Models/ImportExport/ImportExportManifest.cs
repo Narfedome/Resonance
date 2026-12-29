@@ -13,6 +13,13 @@ namespace Resonance.Models.ImportExport
         public int ExportLevel { get; set; }
         public DateTime ExportedAt { get; set; }
         public List<CampaignExport> Campaigns { get; set; } = new();
+
+        /// <summary>
+        /// Scènes libres, hors de toute campagne, dans leur ordre d'affichage. Absente des .dmpack
+        /// d'avant leur export : la liste reste alors vide à la lecture.
+        /// </summary>
+        public List<FreeSceneExport> FreeScenes { get; set; } = new();
+
         public List<TrackExport> Tracks { get; set; } = new();
         public LibraryExport? Library { get; set; }
     }
@@ -36,6 +43,16 @@ namespace Resonance.Models.ImportExport
         public int Id { get; set; }
         public string Title { get; set; } = string.Empty;
         public List<SceneTrackExport> SceneTracks { get; set; } = new();
+    }
+
+    /// <summary>Scène libre : une scène avec, en plus, son icône et son état de favorite.</summary>
+    public class FreeSceneExport : SceneExport
+    {
+        /// <summary>Nom de l'icône, tel qu'enregistré avec la scène.</summary>
+        public string Icon { get; set; } = string.Empty;
+
+        /// <summary>Vrai si la scène est épinglée dans le menu du feu de camp du mixeur.</summary>
+        public bool IsFavorite { get; set; }
     }
 
     public class SceneTrackExport

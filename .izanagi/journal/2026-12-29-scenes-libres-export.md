@@ -1,0 +1,22 @@
+# Journal, plan : docs/plans/2026-12-29-scenes-libres-export.md
+
+## Contrôle avant la tranche 1
+
+- Tâches 1 et 2 (`ImportExportServiceTests.cs`) : la tâche 1 ajoute la délégation de `GetExportableFreeScenesAsync` au décorateur, la tâche 2 ajoute des tests. Pas de conflit.
+- Tâches 1 et 2 (`GetExportableFreeScenesAsync`) : la signature produite est celle consommée.
+- Tâches 1 et 3 (`CreateFreeSceneAsync`) : l'ordre d'import dépend de la correction de position de la tâche 1. Pas de conflit.
+- Tâches 2 et 3 (`FreeScenes`, `FreeSceneExport`) : `FreeSceneExport` hérite de `SceneExport`, donc `sceneLinks` et `ImportSceneTracksAsync` l'acceptent tel quel.
+- Tâche 1 : ses tests concordent avec le code demandé ; `Resonance.Core/Data/*` n'est pas touché.
+- Tâche 2 : ses tests lisent le manifeste seul, sans dépendre de l'import de la tâche 3.
+- Tâche 3 : ses tests concordent avec le code demandé ; le bilan affiché n'a pas de test (couche MAUI).
+
+## Tranche 1
+
+- Tâche 1 : terminée (commits 5990f02..9451ca0, revue nette)
+- Tâche 2 : mineur : aucun test ne tombe si on retire le contrôle d'annulation à chaque scène libre de l'export (Jugement)
+- Tâche 2 : terminée (commits 038fcf4..6336613, 1 constat noté)
+- Tâche 3 : tour de correction 1/3 (1 traité, 0 ouvert : test d'annulation pendant la création des scènes libres, commits d8fe1eb..3c119ce)
+- Tâche 3 : terminée (commits e88dba6..3c119ce, revue nette)
+- Revue tranche 1, tour 1 (niveau eleve) : Standards 1 Important (annexe, ligne IOX-02, corrigé en 44d0b15), Spec 1 Jugement, Sécurité rien.
+- Revue tranche 1 : écarté : test dédié au contrôle d'annulation par scène libre à l'export. Raison : sans ce contrôle l'export annulé lève quand même l'exception, un peu plus tard ; la tâche 4 étend `Export_StopsWhenCancelled` au niveau « Scènes libres ».
+- Revue tranche 1, tour 2 : aucun constat (Standards, Spec, Sécurité). Revue convergée en 2 tours, niveau eleve.

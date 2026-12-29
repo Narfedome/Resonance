@@ -52,6 +52,7 @@ namespace Resonance.Models.ImportExport
     public class ImportResult
     {
         public int CampaignsImported { get; set; }
+        public int FreeScenesImported { get; set; }
         public int TracksReused { get; set; }
         public int TracksCopied { get; set; }
         public int TracksRejected { get; set; }
