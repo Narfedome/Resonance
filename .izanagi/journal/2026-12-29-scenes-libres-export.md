@@ -49,3 +49,6 @@ Tranche 2 : fusionnée, 2 tours de revue, niveau normal
 - Jugement présenté, laissé sauf avis contraire : la bulle « Campagne ou scènes libres » vise la seule ligne « Campagne ». Raison : la visite s'ouvre au niveau par défaut, où cette ligne est visible.
 - Jugement présenté, laissé sauf avis contraire : assertions répétées dans deux tests sur « Taverne ».
 - Tour 1, corrections : Important et Nits corrigés (commits 8140921, fd8d23a) ; IOX-02 est couverte entièrement.
+- Tour 2 : Standards 1 Nit (nom de test trop étroit, corrigé en 18dc1c1) et 1 Préexistant d'une ligne (renvoi de commentaire, corrigé en 18dc1c1) ; Spec 1 Nit ; Sécurité rien. Revue convergée en 2 tours, niveau eleve.
+- Écarté : le plan cite encore l'ancien nom du test (Nit Spec). Raison : le plan décrit ce qui était prévu, l'annexe est à jour.
+- En attente de l'utilisateur : corriger dans ce jalon le faux renommage de la scène par défaut, ou ouvrir une issue.
