@@ -40,3 +40,11 @@ Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
 - Classe déjà signalée en tranche 1 : couverture annoncée plus large que ce que les tests observent (IOX-02 deux fois). À traiter à la rétrospective.
 - Revue tranche 2, tour 2 : aucun constat (Standards, Spec). Revue convergée en 2 tours, niveau normal.
 - Revue tranche 2 : Jugement tranché par l'utilisateur : `TourExportCampaignTitle` devient « Campagne ou scènes libres » / “Campaign or free scenes”.
+Tranche 2 : fusionnée, 2 tours de revue, niveau normal
+
+## Revue du jalon
+
+- Tour 1 (niveau eleve) : Standards 1 Important (annexe IOX-02 : absence des scènes libres non observée en structure seule et en bibliothèque seule), 2 Nits (commentaires qui oublient les scènes libres ; « La bibliothèque seule » au lieu du nom du niveau), 2 Jugements ; Spec 1 Préexistant (modifier la scène par défaut sans changer son nom enregistre « Scène libre », donc l'export la prend), 1 Jugement ; Sécurité rien.
+- Jugement présenté à l'utilisateur, laissé sauf avis contraire : une scène libre nommée exactement « Freeform » et vide n'est pas exportée. Raison : cas rare, scène vide, critère fixé par le plan.
+- Jugement présenté, laissé sauf avis contraire : la bulle « Campagne ou scènes libres » vise la seule ligne « Campagne ». Raison : la visite s'ouvre au niveau par défaut, où cette ligne est visible.
+- Jugement présenté, laissé sauf avis contraire : assertions répétées dans deux tests sur « Taverne ».
