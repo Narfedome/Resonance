@@ -52,3 +52,10 @@ Tranche 2 : fusionnée, 2 tours de revue, niveau normal
 - Tour 2 : Standards 1 Nit (nom de test trop étroit, corrigé en 18dc1c1) et 1 Préexistant d'une ligne (renvoi de commentaire, corrigé en 18dc1c1) ; Spec 1 Nit ; Sécurité rien. Revue convergée en 2 tours, niveau eleve.
 - Écarté : le plan cite encore l'ancien nom du test (Nit Spec). Raison : le plan décrit ce qui était prévu, l'annexe est à jour.
 - En attente de l'utilisateur : corriger dans ce jalon le faux renommage de la scène par défaut, ou ouvrir une issue.
+
+## Correctif nom-scene-par-defaut
+
+- Demandé par l'utilisateur (« Oui, corrige »).
+- Geste : modifier la scène libre par défaut, vide et jamais renommée, en changeant seulement son icône ; elle était ensuite exportée.
+- Cause : `EditFreeSceneAsync` enregistre comme titre le nom traduit affiché dans le dialogue, à la place de `Freeform` ; le filtre d'export croit la scène renommée. Test rouge : commit 2af179f.
+- Limite : une scène déjà enregistrée sous « Scène libre » le reste, rien ne la distingue d'un renommage voulu.
