@@ -59,3 +59,4 @@ Tranche 2 : fusionnée, 2 tours de revue, niveau normal
 - Geste : modifier la scène libre par défaut, vide et jamais renommée, en changeant seulement son icône ; elle était ensuite exportée.
 - Cause : `EditFreeSceneAsync` enregistre comme titre le nom traduit affiché dans le dialogue, à la place de `Freeform` ; le filtre d'export croit la scène renommée. Test rouge : commit 2af179f.
 - Limite : une scène déjà enregistrée sous « Scène libre » le reste, rien ne la distingue d'un renommage voulu.
+- Revue du correctif : tour 1, Standards rien, Spec rien. Convergée en 1 tour. 290 tests passent.
