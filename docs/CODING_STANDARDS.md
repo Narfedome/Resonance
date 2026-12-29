@@ -15,6 +15,7 @@ Cherche d'abord ces défaillances. Ce sont elles qui coûtent cher une fois livr
 ## Tests
 
 - **Comportement réel.** Chaque test affirme un résultat observable. Un test qui ne fait que s'exécuter sans affirmer n'en est pas un.
+- **Couverture annoncée.** Dans l'annexe de couverture, une règle n'est couverte entièrement que si des assertions observent chacune de ses parties. Sinon, écris « (en partie : …) » et dis ce qui n'est pas observé.
 
 ## Code
 
