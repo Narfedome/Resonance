@@ -592,7 +592,7 @@
     <value>Structure only: the campaign, its chapters, and its scenes, without sound. Structure + channels: the same with each scene's channels and the audio they use. Free scenes: all your free scenes or just one, with their channels and audio. Audio library only: all your tracks, without campaigns. Full backup: everything.</value>
   </data>
   <data name="TourExportCampaignTitle" xml:space="preserve">
-    <value>Which campaign</value>
+    <value>Campaign or free scenes</value>
   </data>
   <data name="TourExportCampaignBody" xml:space="preserve">
     <value>For “Structure only” and “Structure + channels”, pick the campaign to export. For “Free scenes”, the row offers your free scenes, all of them or just one. The audio library and the full backup cover the whole app, so this row disappears.</value>

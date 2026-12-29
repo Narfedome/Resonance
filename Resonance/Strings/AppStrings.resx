@@ -592,7 +592,7 @@
     <value>Structure seule : la campagne, ses chapitres et ses scènes, sans le son. Structure + canaux : la même chose avec les canaux de chaque scène et l'audio qu'ils utilisent. Scènes libres : toutes vos scènes libres ou une seule, avec leurs canaux et leur audio. Bibliothèque audio seule : toutes vos pistes, sans campagne. Sauvegarde complète : tout.</value>
   </data>
   <data name="TourExportCampaignTitle" xml:space="preserve">
-    <value>Quelle campagne</value>
+    <value>Campagne ou scènes libres</value>
   </data>
   <data name="TourExportCampaignBody" xml:space="preserve">
     <value>Pour « Structure seule » et « Structure + canaux », choisissez la campagne à exporter. Pour « Scènes libres », la ligne propose vos scènes libres, toutes ou une seule. La bibliothèque seule et la sauvegarde complète portent sur toute l'appli : cette ligne disparaît alors.</value>
