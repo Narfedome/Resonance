@@ -589,13 +589,13 @@
     <value>Quoi exporter</value>
   </data>
   <data name="TourExportLevelBody" xml:space="preserve">
-    <value>Structure seule : la campagne, ses chapitres et ses scènes, sans le son. Structure + canaux : la même chose avec les canaux de chaque scène et l'audio qu'ils utilisent. Bibliothèque audio seule : toutes vos pistes, sans campagne. Sauvegarde complète : tout.</value>
+    <value>Structure seule : la campagne, ses chapitres et ses scènes, sans le son. Structure + canaux : la même chose avec les canaux de chaque scène et l'audio qu'ils utilisent. Scènes libres : toutes vos scènes libres ou une seule, avec leurs canaux et leur audio. Bibliothèque audio seule : toutes vos pistes, sans campagne. Sauvegarde complète : tout.</value>
   </data>
   <data name="TourExportCampaignTitle" xml:space="preserve">
     <value>Quelle campagne</value>
   </data>
   <data name="TourExportCampaignBody" xml:space="preserve">
-    <value>Pour « Structure seule » et « Structure + canaux », choisissez la campagne à exporter. Les deux autres niveaux portent sur toute l'appli : cette ligne disparaît alors.</value>
+    <value>Pour « Structure seule » et « Structure + canaux », choisissez la campagne à exporter. Pour « Scènes libres », la ligne propose vos scènes libres, toutes ou une seule. La bibliothèque seule et la sauvegarde complète portent sur toute l'appli : cette ligne disparaît alors.</value>
   </data>
   <data name="TourExportTitle" xml:space="preserve">
     <value>Exporter</value>
@@ -607,7 +607,7 @@
     <value>Importer</value>
   </data>
   <data name="TourImportBody" xml:space="preserve">
-    <value>Choisissez un fichier .dmpack : ses campagnes s'ajoutent aux vôtres, et les pistes déjà présentes dans votre Bibliothèque ne sont pas copiées en double.</value>
+    <value>Choisissez un fichier .dmpack : ses campagnes et ses scènes libres s'ajoutent aux vôtres, et les pistes déjà présentes dans votre Bibliothèque ne sont pas copiées en double.</value>
   </data>
   <data name="TourNext" xml:space="preserve">
     <value>Suivant</value>
@@ -867,16 +867,16 @@
     <value>Sauvegarder et partager</value>
   </data>
   <data name="ImportExportInfoBody" xml:space="preserve">
-    <value>Un fichier .dmpack emporte vos campagnes, vos sons, ou les deux. Servez-vous-en pour sauvegarder votre travail, le retrouver sur un autre appareil ou le partager avec d'autres MJ.</value>
+    <value>Un fichier .dmpack emporte vos campagnes, vos scènes libres, vos sons, ou le tout. Servez-vous-en pour sauvegarder votre travail, le retrouver sur un autre appareil ou le partager avec d'autres MJ.</value>
   </data>
   <data name="ImportExportInfoExport" xml:space="preserve">
-    <value>Exporter : choisissez ce que contient le fichier, d'une campagne seule (sans l'audio, ou avec ses canaux et leur audio) à la bibliothèque audio ou à une sauvegarde complète.</value>
+    <value>Exporter : choisissez de mettre dans le fichier une campagne seule (sans l'audio, ou avec ses canaux et leur audio), vos scènes libres, la bibliothèque audio ou une sauvegarde complète.</value>
   </data>
   <data name="ImportExportInfoImport" xml:space="preserve">
     <value>Importer : le contenu du fichier s'ajoute au vôtre, sans rien remplacer. Les pistes déjà présentes dans votre Bibliothèque ne sont pas copiées en double.</value>
   </data>
   <data name="ImportExportSettingsDesc" xml:space="preserve">
-    <value>Exportez ou importez vos campagnes et votre bibliothèque</value>
+    <value>Exportez ou importez vos campagnes, vos scènes libres et votre bibliothèque</value>
   </data>
   <data name="ImportExportOpenButton" xml:space="preserve">
     <value>Ouvrir</value>
@@ -905,6 +905,9 @@
   <data name="ImportExportLevel4" xml:space="preserve">
     <value>Sauvegarde complète (tout)</value>
   </data>
+  <data name="ImportExportLevel5" xml:space="preserve">
+    <value>Scènes libres (avec l'audio)</value>
+  </data>
   <data name="ImportExportCampaignLabel" xml:space="preserve">
     <value>Campagne</value>
   </data>
@@ -916,6 +919,18 @@
   </data>
   <data name="ImportExportNoCampaigns" xml:space="preserve">
     <value>Aucune campagne à exporter.</value>
+  </data>
+  <data name="ImportExportFreeSceneLabel" xml:space="preserve">
+    <value>Scènes</value>
+  </data>
+  <data name="ImportExportFreeSceneTitle" xml:space="preserve">
+    <value>Choisir les scènes libres</value>
+  </data>
+  <data name="ImportExportAllFreeScenes" xml:space="preserve">
+    <value>Toutes</value>
+  </data>
+  <data name="ImportExportNoFreeScenes" xml:space="preserve">
+    <value>Aucune scène libre à exporter.</value>
   </data>
   <data name="ImportExportExportButton" xml:space="preserve">
     <value>Exporter…</value>

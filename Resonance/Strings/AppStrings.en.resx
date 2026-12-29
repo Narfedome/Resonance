@@ -589,13 +589,13 @@
     <value>What to export</value>
   </data>
   <data name="TourExportLevelBody" xml:space="preserve">
-    <value>Structure only: the campaign, its chapters, and its scenes, without sound. Structure + channels: the same with each scene's channels and the audio they use. Audio library only: all your tracks, without campaigns. Full backup: everything.</value>
+    <value>Structure only: the campaign, its chapters, and its scenes, without sound. Structure + channels: the same with each scene's channels and the audio they use. Free scenes: all your free scenes or just one, with their channels and audio. Audio library only: all your tracks, without campaigns. Full backup: everything.</value>
   </data>
   <data name="TourExportCampaignTitle" xml:space="preserve">
     <value>Which campaign</value>
   </data>
   <data name="TourExportCampaignBody" xml:space="preserve">
-    <value>For “Structure only” and “Structure + channels”, pick the campaign to export. The other two levels cover the whole app, so this row disappears.</value>
+    <value>For “Structure only” and “Structure + channels”, pick the campaign to export. For “Free scenes”, the row offers your free scenes, all of them or just one. The audio library and the full backup cover the whole app, so this row disappears.</value>
   </data>
   <data name="TourExportTitle" xml:space="preserve">
     <value>Export</value>
@@ -607,7 +607,7 @@
     <value>Import</value>
   </data>
   <data name="TourImportBody" xml:space="preserve">
-    <value>Pick a .dmpack file: its campaigns are added to yours, and tracks already in your Library aren't copied twice.</value>
+    <value>Pick a .dmpack file: its campaigns and free scenes are added to yours, and tracks already in your Library aren't copied twice.</value>
   </data>
   <data name="TourNext" xml:space="preserve">
     <value>Next</value>
@@ -867,16 +867,16 @@
     <value>Back up and share</value>
   </data>
   <data name="ImportExportInfoBody" xml:space="preserve">
-    <value>A .dmpack file carries your campaigns, your sounds, or both. Use it to back up your work, find it on another device, or share it with other GMs.</value>
+    <value>A .dmpack file carries your campaigns, your free scenes, your sounds, or all of them. Use it to back up your work, find it on another device, or share it with other GMs.</value>
   </data>
   <data name="ImportExportInfoExport" xml:space="preserve">
-    <value>Export: choose what goes in the file, from a single campaign (without audio, or with its channels and their audio) to the audio library or a full backup.</value>
+    <value>Export: choose to put in the file a single campaign (without audio, or with its channels and their audio), your free scenes, the audio library, or a full backup.</value>
   </data>
   <data name="ImportExportInfoImport" xml:space="preserve">
     <value>Import: the file's content is added to yours, without replacing anything. Tracks already in your Library aren't copied twice.</value>
   </data>
   <data name="ImportExportSettingsDesc" xml:space="preserve">
-    <value>Export or import your campaigns and library</value>
+    <value>Export or import your campaigns, free scenes, and library</value>
   </data>
   <data name="ImportExportOpenButton" xml:space="preserve">
     <value>Open</value>
@@ -905,6 +905,9 @@
   <data name="ImportExportLevel4" xml:space="preserve">
     <value>Full backup (everything)</value>
   </data>
+  <data name="ImportExportLevel5" xml:space="preserve">
+    <value>Free scenes (with audio)</value>
+  </data>
   <data name="ImportExportCampaignLabel" xml:space="preserve">
     <value>Campaign</value>
   </data>
@@ -916,6 +919,18 @@
   </data>
   <data name="ImportExportNoCampaigns" xml:space="preserve">
     <value>No campaign to export.</value>
+  </data>
+  <data name="ImportExportFreeSceneLabel" xml:space="preserve">
+    <value>Scenes</value>
+  </data>
+  <data name="ImportExportFreeSceneTitle" xml:space="preserve">
+    <value>Choose free scenes</value>
+  </data>
+  <data name="ImportExportAllFreeScenes" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="ImportExportNoFreeScenes" xml:space="preserve">
+    <value>No free scene to export.</value>
   </data>
   <data name="ImportExportExportButton" xml:space="preserve">
     <value>Export…</value>
