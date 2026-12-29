@@ -20,3 +20,4 @@
 - Revue tranche 1, tour 1 (niveau eleve) : Standards 1 Important (annexe, ligne IOX-02, corrigé en 44d0b15), Spec 1 Jugement, Sécurité rien.
 - Revue tranche 1 : écarté : test dédié au contrôle d'annulation par scène libre à l'export. Raison : sans ce contrôle l'export annulé lève quand même l'exception, un peu plus tard ; la tâche 4 étend `Export_StopsWhenCancelled` au niveau « Scènes libres ».
 - Revue tranche 1, tour 2 : aucun constat (Standards, Spec, Sécurité). Revue convergée en 2 tours, niveau eleve.
+Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
