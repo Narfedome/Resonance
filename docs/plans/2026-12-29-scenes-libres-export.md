@@ -106,19 +106,19 @@
 - Produit : `public int FreeScenesImported { get; set; }` dans `ImportResult`.
 - Produit : clé de texte `ImportExportFreeScenesSummary`, « {0} scène(s) libre(s) importée(s). » et « {0} free scene(s) imported. »
 
-- [ ] **Étape 1 : écrire les tests** :
+- [x] **Étape 1 : écrire les tests** :
   - `ExportImport_FullBackup_RestoresFreeScenes` : reprendre la scène `Taverne` de la tâche 2 dans une base vierge ; titre, icône, favorite et chacun des réglages du canal sont identiques, `FreeScenesImported == 1`, et `GetScenesAsync(SceneDataService.OrphanSceneSessionId)` rend une seule scène.
   - `Import_FreeScenes_AreAddedAfterTheExistingOnes_InPackOrder` : pack avec `A` puis `B` ; la base d'arrivée a `X`, `Y`, `Z` et on a supprimé `X` et `Y` ; après l'import les titres sont `Z, A, B`.
   - `Import_FreeSceneTwice_CreatesACopy` : le même pack importé deux fois donne `A, B, A, B`.
   - `Import_FreeSceneWithARejectedTrack_KeepsTheSceneWithoutTheChannel` : manifeste signé par `SignedArchive`, une piste sans entrée audio ; la scène existe, sans canal, et `TracksRejectedMissingEntry == 1`.
   - `Import_PackFromBeforeFreeScenes_StillWorks` : manifeste JSON signé sans la propriété `FreeScenes`, avec une campagne ; `CampaignsImported == 1`, `FreeScenesImported == 0`, aucune scène libre en base.
-- [ ] **Étape 2 : lancer** la même commande qu'à la tâche 2 — attendu : échec de compilation, `FreeScenesImported` introuvable.
-- [ ] **Étape 3 : créer les scènes libres dans `ImportAsync`**, après les campagnes et avant les canaux, par `CreateFreeSceneAsync` ; ajouter chacune à `sceneLinks` pour que `ImportSceneTracksAsync` pose ses canaux ; contrôler l'annulation à chaque scène.
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : compléter le bilan** : si `FreeScenesImported > 0`, ajouter une ligne `ImportExportFreeScenesSummary` juste après `ImportExportImportSummary`.
-- [ ] **Étape 6 : mettre à jour l'annexe de couverture**, avec « (en partie : …) » pour ce qu'aucune assertion n'observe : l'affichage du bilan pour IOX-13, l'appli ancienne pour IOX-21.
-- [ ] **Étape 7 : lancer `scripts/check.sh --host`** — attendu : `tout passe`.
-- [ ] **Étape 8 : commiter.**
+- [x] **Étape 2 : lancer** la même commande qu'à la tâche 2 — attendu : échec de compilation, `FreeScenesImported` introuvable.
+- [x] **Étape 3 : créer les scènes libres dans `ImportAsync`**, après les campagnes et avant les canaux, par `CreateFreeSceneAsync` ; ajouter chacune à `sceneLinks` pour que `ImportSceneTracksAsync` pose ses canaux ; contrôler l'annulation à chaque scène.
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : compléter le bilan** : si `FreeScenesImported > 0`, ajouter une ligne `ImportExportFreeScenesSummary` juste après `ImportExportImportSummary`.
+- [x] **Étape 6 : mettre à jour l'annexe de couverture**, avec « (en partie : …) » pour ce qu'aucune assertion n'observe : l'affichage du bilan pour IOX-13, l'appli ancienne pour IOX-21.
+- [x] **Étape 7 : lancer `scripts/check.sh --host`** — attendu : `tout passe`.
+- [x] **Étape 8 : commiter.**
 
 ## Tranche 2 : exporter ses scènes libres seules
 

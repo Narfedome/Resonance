@@ -15,3 +15,5 @@
 - Tâche 1 : terminée (commits 5990f02..9451ca0, revue nette)
 - Tâche 2 : mineur : aucun test ne tombe si on retire le contrôle d'annulation à chaque scène libre de l'export (Jugement)
 - Tâche 2 : terminée (commits 038fcf4..6336613, 1 constat noté)
+- Tâche 3 : tour de correction 1/3 (1 traité, 0 ouvert : test d'annulation pendant la création des scènes libres, commits d8fe1eb..3c119ce)
+- Tâche 3 : terminée (commits e88dba6..3c119ce, revue nette)
