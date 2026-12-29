@@ -1,0 +1,11 @@
+# Journal, plan : docs/plans/2026-12-29-scenes-libres-export.md
+
+## Contrôle avant la tranche 1
+
+- Tâches 1 et 2 (`ImportExportServiceTests.cs`) : la tâche 1 ajoute la délégation de `GetExportableFreeScenesAsync` au décorateur, la tâche 2 ajoute des tests. Pas de conflit.
+- Tâches 1 et 2 (`GetExportableFreeScenesAsync`) : la signature produite est celle consommée.
+- Tâches 1 et 3 (`CreateFreeSceneAsync`) : l'ordre d'import dépend de la correction de position de la tâche 1. Pas de conflit.
+- Tâches 2 et 3 (`FreeScenes`, `FreeSceneExport`) : `FreeSceneExport` hérite de `SceneExport`, donc `sceneLinks` et `ImportSceneTracksAsync` l'acceptent tel quel.
+- Tâche 1 : ses tests concordent avec le code demandé ; `Resonance.Core/Data/*` n'est pas touché.
+- Tâche 2 : ses tests lisent le manifeste seul, sans dépendre de l'import de la tâche 3.
+- Tâche 3 : ses tests concordent avec le code demandé ; le bilan affiché n'a pas de test (couche MAUI).
