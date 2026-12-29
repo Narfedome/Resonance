@@ -729,7 +729,7 @@ namespace Resonance.Services
             foreach (var sceneTrackExport in sceneExport.SceneTracks)
             {
                 // Track absente du manifeste ou rejetée à l'import (sécurité) : le canal est
-                // simplement omis plutôt que de faire échouer tout l'import de la campagne.
+                // simplement omis plutôt que de faire échouer tout l'import.
                 if (!trackIdMap.TryGetValue(sceneTrackExport.TrackId, out var newTrackId))
                     continue;
 

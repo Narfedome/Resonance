@@ -161,7 +161,7 @@ namespace Resonance.Features.ImportExport
 
             // Basé sur le niveau choisi, pas juste sur SelectedCampaign : cette propriété peut
             // rester une valeur résiduelle d'une sélection précédente (Structure) alors que le
-            // niveau actuel (Bibliothèque seule, Backup complet) n'a plus de campagne unique -
+            // niveau actuel (Scènes libres, Bibliothèque seule, Backup complet) n'a plus de campagne unique -
             // sans ce switch, le fichier récupérait un nom de campagne sans rapport avec son contenu.
             var baseName = _selectedLevel switch
             {
@@ -352,7 +352,7 @@ namespace Resonance.Features.ImportExport
             }
             catch (OperationCanceledException)
             {
-                // Pas de rollback : une campagne/piste déjà insérée avant l'annulation reste en base
+                // Pas de rollback : une campagne, scène libre ou piste déjà insérée avant l'annulation reste en base
                 // (comportement déjà documenté pour toute interruption d'import, cf. ImportCampaignAsync
                 // côté service) - on rafraîchit donc les listes plutôt que de les laisser figées, mais
                 // sans le résumé final puisque ImportAsync n'a pas eu l'occasion de le retourner.

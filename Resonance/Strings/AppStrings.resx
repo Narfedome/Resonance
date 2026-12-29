@@ -595,7 +595,7 @@
     <value>Campagne ou scènes libres</value>
   </data>
   <data name="TourExportCampaignBody" xml:space="preserve">
-    <value>Pour « Structure seule » et « Structure + canaux », choisissez la campagne à exporter. Pour « Scènes libres », la ligne propose vos scènes libres, toutes ou une seule. La bibliothèque seule et la sauvegarde complète portent sur toute l'appli : cette ligne disparaît alors.</value>
+    <value>Pour « Structure seule » et « Structure + canaux », choisissez la campagne à exporter. Pour « Scènes libres », la ligne propose vos scènes libres, toutes ou une seule. La bibliothèque audio seule et la sauvegarde complète portent sur toute l'appli : cette ligne disparaît alors.</value>
   </data>
   <data name="TourExportTitle" xml:space="preserve">
     <value>Exporter</value>
