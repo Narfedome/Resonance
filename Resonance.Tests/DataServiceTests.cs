@@ -293,6 +293,80 @@ public class SceneDataServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task CreateFreeScene_AfterDeletions_IsStillLast()
+    {
+        var a = await Service.CreateFreeSceneAsync("A", "campfire", isFavorite: false);
+        var b = await Service.CreateFreeSceneAsync("B", "campfire", isFavorite: false);
+        await Service.CreateFreeSceneAsync("C", "campfire", isFavorite: false);
+        await Service.CreateFreeSceneAsync("D", "campfire", isFavorite: false);
+        await Service.DeleteSceneAsync(a);
+        await Service.DeleteSceneAsync(b);
+
+        await Service.CreateFreeSceneAsync("E", "campfire", isFavorite: false);
+
+        var titles = (await Service.GetFreeScenesAsync()).Select(s => s.Title);
+        Assert.Equal(new[] { "C", "D", "E" }, titles);
+    }
+
+    [Fact]
+    public async Task GetExportableFreeScenes_SkipsTheUntouchedDefaultScene()
+    {
+        await Service.GetFreeScenesAsync();
+        await Service.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: false);
+
+        var exportable = await Service.GetExportableFreeScenesAsync();
+
+        Assert.Equal("Taverne", Assert.Single(exportable).Title);
+    }
+
+    [Fact]
+    public async Task GetExportableFreeScenes_KeepsTheDefaultScene_OnceItHasAChannel()
+    {
+        var defaultScene = Assert.Single(await Service.GetFreeScenesAsync());
+        await Service.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: false);
+        var track = new Track { Title = "Pluie", FilePath = @"C:\pluie.mp3" };
+        await new LibraryDataService(Db).SaveLibraryItemAsync(track);
+        await Service.SaveSceneTrackAsync(new SceneTrack { SceneId = defaultScene.Id, Track = track });
+
+        var exportable = await Service.GetExportableFreeScenesAsync();
+
+        Assert.Equal(new[] { SceneDataService.FreeformDefaultTitle, "Taverne" }, exportable.Select(s => s.Title));
+    }
+
+    [Fact]
+    public async Task GetExportableFreeScenes_SkipsTheDefaultScene_WhenOnlyItsIconWasEdited()
+    {
+        await EditDefaultSceneAsync(displayedTitle: "Scène libre", enteredTitle: "Scène libre");
+
+        Assert.Empty(await Service.GetExportableFreeScenesAsync());
+    }
+
+    [Fact]
+    public async Task GetExportableFreeScenes_KeepsTheEmptyDefaultScene_OnceRenamed()
+    {
+        await EditDefaultSceneAsync(displayedTitle: "Scène libre", enteredTitle: "Taverne");
+
+        Assert.Equal("Taverne", Assert.Single(await Service.GetExportableFreeScenesAsync()).Title);
+    }
+
+    /// <summary>Modifie l'icône et le nom de la scène par défaut, comme le dialogue de modification.</summary>
+    private async Task EditDefaultSceneAsync(string displayedTitle, string enteredTitle)
+    {
+        var scene = Assert.Single(await Service.GetFreeScenesAsync());
+        scene.Title = SceneDataService.FreeSceneTitleToSave(scene.Title, displayedTitle, enteredTitle);
+        scene.Icon = "tavern";
+        await Service.SaveSceneAsync(scene);
+    }
+
+    [Fact]
+    public async Task GetExportableFreeScenes_CreatesNothing()
+    {
+        Assert.Empty(await Service.GetExportableFreeScenesAsync());
+
+        Assert.Empty(await Service.GetScenesAsync(SceneDataService.OrphanSceneSessionId));
+    }
+
+    [Fact]
     public async Task SaveScene_PersistsFavoriteAndIconChanges()
     {
         var scene = await Service.CreateFreeSceneAsync("Combat", "swords", isFavorite: false);

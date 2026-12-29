@@ -164,6 +164,16 @@ namespace Resonance.Services
         /// </summary>
         public const string FreeformDefaultTitle = "Freeform";
 
+        /// <summary>
+        /// Titre à enregistrer quand l'utilisateur valide la modification d'une scène libre :
+        /// <paramref name="currentTitle"/> est le titre enregistré, <paramref name="displayedTitle"/>
+        /// le nom qui préremplissait le champ, <paramref name="enteredTitle"/> le nom validé. Un nom
+        /// laissé tel quel garde le titre enregistré : sans ça, le nom localisé de la scène par défaut
+        /// remplacerait <see cref="FreeformDefaultTitle"/>, et elle passerait pour renommée.
+        /// </summary>
+        public static string FreeSceneTitleToSave(string currentTitle, string displayedTitle, string enteredTitle) =>
+            enteredTitle == displayedTitle ? currentTitle : enteredTitle;
+
         // ── Scènes libres ─────────────────────────────────────────
         // Plusieurs scènes hors campagne (SessionId = 0), chacune avec son icône et son étoile
         // favorite : elles vivent à part des campagnes, une seule scène joue à la fois.
@@ -178,14 +188,29 @@ namespace Resonance.Services
             return new List<Scene> { await GetOrCreateOrphanSceneAsync() };
         }
 
+        /// <summary>
+        /// Les scènes libres proposées à l'export, dans leur ordre : toutes, sauf la scène par défaut
+        /// encore intacte (ni renommée, ni remplie). N'en crée aucune.
+        /// </summary>
+        public async Task<List<Scene>> GetExportableFreeScenesAsync()
+        {
+            var scenes = await GetScenesAsync(OrphanSceneSessionId);
+            var exportable = new List<Scene>();
+            foreach (var scene in scenes)
+            {
+                if (scene.Title != FreeformDefaultTitle || (await GetSceneTracksAsync(scene.Id)).Count > 0)
+                    exportable.Add(scene);
+            }
+            return exportable;
+        }
+
         /// <summary>Crée une scène libre, placée en dernier.</summary>
         public async Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite)
         {
-            await _db.Initialization;
-            // Stryker disable once all : requête traduite en SQL par SQLite-net (cf. Resonance.Tests/stryker-config.json)
-            var count = await _db.Connection.Table<SceneEntity>()
-                .Where(e => e.SessionId == OrphanSceneSessionId)
-                .CountAsync();
+            // Le nombre de scènes ne suffit pas : après des suppressions, il tombe sur une place
+            // déjà prise.
+            var freeScenes = await GetScenesAsync(OrphanSceneSessionId);
+            var position = freeScenes.Count == 0 ? 0 : freeScenes.Max(s => s.Position) + 1;
 
             var scene = new Scene
             {
@@ -193,7 +218,7 @@ namespace Resonance.Services
                 Title = title,
                 Icon = icon,
                 IsFavorite = isFavorite,
-                Position = count
+                Position = position
             };
             await SaveSceneAsync(scene);
             return scene;
@@ -368,6 +393,7 @@ namespace Resonance.Services
         Task ReorderScenesAsync(List<int> orderedSceneIds);
         Task<Scene> GetOrCreateOrphanSceneAsync();
         Task<List<Scene>> GetFreeScenesAsync();
+        Task<List<Scene>> GetExportableFreeScenesAsync();
         Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite);
         Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId);
 

@@ -97,10 +97,23 @@ namespace Resonance.Services
                         cancellationToken.ThrowIfCancellationRequested();
                         manifest.Campaigns.Add(await BuildCampaignExportAsync(c, includeChannels: true, trackIdsToInclude, cancellationToken));
                     }
+                    manifest.FreeScenes = await BuildFreeSceneExportsAsync(
+                        await _sceneDataService.GetExportableFreeScenesAsync(), trackIdsToInclude, cancellationToken);
                     foreach (var t in (await _libraryDataService.GetAllItemsTypeAsync(typeof(Track))).OfType<Track>())
                         trackIdsToInclude.Add(t.Id);
 
                     manifest.Library = await BuildLibraryExportAsync();
+                    break;
+
+                case ExportLevel.FreeScenes:
+                    var freeScenes = (await _sceneDataService.GetExportableFreeScenesAsync())
+                        .Where(s => request.FreeSceneId is null || s.Id == request.FreeSceneId)
+                        .ToList();
+                    if (freeScenes.Count == 0)
+                        throw new InvalidOperationException(request.FreeSceneId is int freeSceneId
+                            ? $"Scène libre {freeSceneId} introuvable ou non exportable."
+                            : "Aucune scène libre à exporter.");
+                    manifest.FreeScenes = await BuildFreeSceneExportsAsync(freeScenes, trackIdsToInclude, cancellationToken);
                     break;
             }
 
@@ -184,23 +197,7 @@ namespace Resonance.Services
                     var sceneExport = new SceneExport { Id = scene.Id, Title = scene.Title };
 
                     if (includeChannels)
-                    {
-                        foreach (var sceneTrack in await _sceneDataService.GetSceneTracksAsync(scene.Id))
-                        {
-                            trackIdsToInclude.Add(sceneTrack.Track.Id);
-                            sceneExport.SceneTracks.Add(new SceneTrackExport
-                            {
-                                TrackId = sceneTrack.Track.Id,
-                                Volume = sceneTrack.Volume,
-                                Position = sceneTrack.Position,
-                                AutoPlay = sceneTrack.AutoPlay,
-                                IsLooping = sceneTrack.IsLooping,
-                                FadeIn = sceneTrack.FadeIn,
-                                FadeOut = sceneTrack.FadeOut,
-                                IsOneShot = sceneTrack.IsOneShot
-                            });
-                        }
-                    }
+                        sceneExport.SceneTracks = await BuildSceneTrackExportsAsync(scene.Id, trackIdsToInclude);
 
                     sessionExport.Scenes.Add(sceneExport);
                 }
@@ -209,6 +206,50 @@ namespace Resonance.Services
             }
 
             return campaignExport;
+        }
+
+        private async Task<List<FreeSceneExport>> BuildFreeSceneExportsAsync(List<Scene> scenes, HashSet<int> trackIdsToInclude, CancellationToken cancellationToken)
+        {
+            var freeSceneExports = new List<FreeSceneExport>();
+
+            foreach (var scene in scenes)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                freeSceneExports.Add(new FreeSceneExport
+                {
+                    Id = scene.Id,
+                    Title = scene.Title,
+                    Icon = scene.Icon,
+                    IsFavorite = scene.IsFavorite,
+                    SceneTracks = await BuildSceneTrackExportsAsync(scene.Id, trackIdsToInclude)
+                });
+            }
+
+            return freeSceneExports;
+        }
+
+        /// <summary>Les canaux d'une scène, de campagne ou libre ; ajoute leurs pistes à celles du pack.</summary>
+        private async Task<List<SceneTrackExport>> BuildSceneTrackExportsAsync(int sceneId, HashSet<int> trackIdsToInclude)
+        {
+            var sceneTrackExports = new List<SceneTrackExport>();
+
+            foreach (var sceneTrack in await _sceneDataService.GetSceneTracksAsync(sceneId))
+            {
+                trackIdsToInclude.Add(sceneTrack.Track.Id);
+                sceneTrackExports.Add(new SceneTrackExport
+                {
+                    TrackId = sceneTrack.Track.Id,
+                    Volume = sceneTrack.Volume,
+                    Position = sceneTrack.Position,
+                    AutoPlay = sceneTrack.AutoPlay,
+                    IsLooping = sceneTrack.IsLooping,
+                    FadeIn = sceneTrack.FadeIn,
+                    FadeOut = sceneTrack.FadeOut,
+                    IsOneShot = sceneTrack.IsOneShot
+                });
+            }
+
+            return sceneTrackExports;
         }
 
         private async Task<LibraryExport> BuildLibraryExportAsync()
@@ -323,9 +364,9 @@ namespace Resonance.Services
 
             // Ordre volontaire en 3 temps plutôt qu'un traitement des campagnes interfolé avec les
             // pistes : 1) toute la bibliothèque (pistes, sorts, catégories) d'abord, aucune campagne
-            // n'en dépend jamais dans l'autre sens ; 2) la structure Campagne/Chapitre/Scène, sans
-            // aucune référence à une piste ; 3) le lien scène-piste (SceneTrack) en dernier, une fois
-            // que les deux existent des deux côtés (trackIdMap complet, scènes créées).
+            // n'en dépend jamais dans l'autre sens ; 2) la structure Campagne/Chapitre/Scène et les
+            // scènes libres, sans aucune référence à une piste ; 3) le lien scène-piste (SceneTrack) en
+            // dernier, une fois que les deux existent des deux côtés (trackIdMap complet, scènes créées).
             await ImportTracksAsync(zip, manifest.Tracks, result, trackIdMap, progress, cancellationToken);
 
             if (manifest.Library != null)
@@ -345,6 +386,14 @@ namespace Resonance.Services
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await ImportCampaignStructureAsync(campaignExport, result, sceneLinks);
+            }
+
+            foreach (var freeSceneExport in manifest.FreeScenes)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var scene = await _sceneDataService.CreateFreeSceneAsync(freeSceneExport.Title, freeSceneExport.Icon, freeSceneExport.IsFavorite);
+                result.FreeScenesImported++;
+                sceneLinks.Add((freeSceneExport, scene.Id));
             }
 
             foreach (var (sceneExport, newSceneId) in sceneLinks)
@@ -384,7 +433,7 @@ namespace Resonance.Services
             if (manifest.FormatVersion != FormatVersion)
                 throw new InvalidDataException($"Version de format .dmpack non supportée : {manifest.FormatVersion}.");
 
-            if (manifest.ExportLevel is < 1 or > 4)
+            if (manifest.ExportLevel is < 1 or > 5)
                 throw new InvalidDataException("Niveau d'export invalide dans le manifeste.");
 
             foreach (var track in manifest.Tracks)
@@ -672,15 +721,15 @@ namespace Resonance.Services
         }
 
         /// <summary>
-        /// Crée les SceneTrack (lien scène-piste) d'une scène déjà créée par
-        /// ImportCampaignStructureAsync, une fois la bibliothèque de pistes entièrement importée.
+        /// Crée les SceneTrack (lien scène-piste) d'une scène déjà créée, de campagne ou libre, une fois
+        /// la bibliothèque de pistes entièrement importée.
         /// </summary>
         private async Task ImportSceneTracksAsync(SceneExport sceneExport, int sceneId, Dictionary<int, int> trackIdMap)
         {
             foreach (var sceneTrackExport in sceneExport.SceneTracks)
             {
                 // Track absente du manifeste ou rejetée à l'import (sécurité) : le canal est
-                // simplement omis plutôt que de faire échouer tout l'import de la campagne.
+                // simplement omis plutôt que de faire échouer tout l'import.
                 if (!trackIdMap.TryGetValue(sceneTrackExport.TrackId, out var newTrackId))
                     continue;
 

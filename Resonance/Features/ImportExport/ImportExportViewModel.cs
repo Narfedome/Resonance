@@ -3,6 +3,7 @@ using CommunityToolkit.Maui.Extensions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Resonance.Components;
+using Resonance.Features.AudioMixer.FreeScenes;
 using Resonance.Models;
 using Resonance.Models.ImportExport;
 using Resonance.Services;
@@ -18,6 +19,7 @@ namespace Resonance.Features.ImportExport
         private readonly PackImportService _packImportService;
 
         private List<Campaign> _campaigns = new();
+        private List<Scene> _freeScenes = new();
         private ExportLevel _selectedLevel = ExportLevel.StructureOnly;
 
         [ObservableProperty]
@@ -26,7 +28,17 @@ namespace Resonance.Features.ImportExport
         [ObservableProperty]
         private Campaign? selectedCampaign;
 
+        // Null : toutes les scènes libres.
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(SelectedFreeSceneLabel))]
+        private Scene? selectedFreeScene;
+
         public bool RequiresCampaignSelection => _selectedLevel is ExportLevel.StructureOnly or ExportLevel.StructureWithChannels;
+
+        public bool RequiresFreeSceneSelection => _selectedLevel is ExportLevel.FreeScenes;
+
+        public string SelectedFreeSceneLabel =>
+            SelectedFreeScene != null ? FreeSceneItem.DisplayTitleOf(SelectedFreeScene) : Loc["ImportExportAllFreeScenes"];
 
         public ImportExportViewModel(
             IImportExportService importExportService,
@@ -46,6 +58,15 @@ namespace Resonance.Features.ImportExport
             _campaigns = await _sceneDataService.GetCampaignsAsync();
             if (SelectedCampaign == null || _campaigns.All(c => c.Id != SelectedCampaign.Id))
                 SelectedCampaign = _campaigns.FirstOrDefault();
+
+            await LoadFreeScenesAsync();
+        }
+
+        // Le choix revient à « Toutes » si la scène choisie n'est plus exportable.
+        private async Task LoadFreeScenesAsync()
+        {
+            _freeScenes = await _sceneDataService.GetExportableFreeScenesAsync();
+            SelectedFreeScene = _freeScenes.FirstOrDefault(s => s.Id == SelectedFreeScene?.Id);
         }
 
         // Remplace le bouton retour natif du Shell (cf. ImportExportPage.xaml, Shell.NavBarIsVisible="False").
@@ -55,7 +76,7 @@ namespace Resonance.Features.ImportExport
         [RelayCommand]
         private async Task SelectLevel()
         {
-            var levels = new[] { ExportLevel.StructureOnly, ExportLevel.StructureWithChannels, ExportLevel.AudioLibraryOnly, ExportLevel.FullBackup };
+            var levels = new[] { ExportLevel.StructureOnly, ExportLevel.StructureWithChannels, ExportLevel.FreeScenes, ExportLevel.AudioLibraryOnly, ExportLevel.FullBackup };
             var labels = levels.Select(LevelLabel).ToArray();
 
             var index = await ShowActionSheetIndexAsync(Loc["ImportExportLevelTitle"], labels);
@@ -64,6 +85,7 @@ namespace Resonance.Features.ImportExport
             _selectedLevel = levels[index];
             SelectedLevelLabel = labels[index];
             OnPropertyChanged(nameof(RequiresCampaignSelection));
+            OnPropertyChanged(nameof(RequiresFreeSceneSelection));
         }
 
         [RelayCommand]
@@ -83,6 +105,24 @@ namespace Resonance.Features.ImportExport
         }
 
         [RelayCommand]
+        private async Task SelectFreeScene()
+        {
+            if (_freeScenes.Count == 0)
+            {
+                await ShowInfoAsync(Loc["ImportExportTitle"], Loc["ImportExportNoFreeScenes"]);
+                return;
+            }
+
+            // « Toutes » en position 0, puis les scènes. Choix par position : deux scènes libres
+            // peuvent porter le même nom.
+            var labels = _freeScenes.Select(FreeSceneItem.DisplayTitleOf).Prepend(Loc["ImportExportAllFreeScenes"]).ToArray();
+            var index = await ShowActionSheetIndexAsync(Loc["ImportExportFreeSceneTitle"], labels);
+            if (index < 0) return;
+
+            SelectedFreeScene = index == 0 ? null : _freeScenes[index - 1];
+        }
+
+        [RelayCommand]
         private async Task Export()
         {
             if (RequiresCampaignSelection && SelectedCampaign == null)
@@ -91,7 +131,27 @@ namespace Resonance.Features.ImportExport
                 return;
             }
 
-            var request = new ExportRequest { Level = _selectedLevel, CampaignId = SelectedCampaign?.Id ?? 0 };
+            if (RequiresFreeSceneSelection)
+            {
+                var chosenScene = SelectedFreeScene;
+                await LoadFreeScenesAsync();
+                if (_freeScenes.Count == 0)
+                {
+                    await ShowInfoAsync(Loc["ImportExportTitle"], Loc["ImportExportNoFreeScenes"]);
+                    return;
+                }
+
+                // La scène choisie n'est plus exportable : le choix vient de revenir à « Toutes ».
+                // On s'arrête là, pour que l'utilisateur le voie avant d'exporter.
+                if (chosenScene != null && SelectedFreeScene == null) return;
+            }
+
+            var request = new ExportRequest
+            {
+                Level = _selectedLevel,
+                CampaignId = SelectedCampaign?.Id ?? 0,
+                FreeSceneId = SelectedFreeScene?.Id
+            };
 
             var popupView = new ImportProgressPopupView();
             popupView.ViewModel.Title = Loc["ImportExportExportInProgress"];
@@ -101,12 +161,13 @@ namespace Resonance.Features.ImportExport
 
             // Basé sur le niveau choisi, pas juste sur SelectedCampaign : cette propriété peut
             // rester une valeur résiduelle d'une sélection précédente (Structure) alors que le
-            // niveau actuel (Bibliothèque seule, Backup complet) n'a plus de campagne unique -
+            // niveau actuel (Scènes libres, Bibliothèque seule, Backup complet) n'a plus de campagne unique -
             // sans ce switch, le fichier récupérait un nom de campagne sans rapport avec son contenu.
             var baseName = _selectedLevel switch
             {
                 ExportLevel.StructureOnly => $"{SelectedCampaign?.Title ?? "Campagne"}-Structure",
                 ExportLevel.StructureWithChannels => $"{SelectedCampaign?.Title ?? "Campagne"}Structure-WithAudio",
+                ExportLevel.FreeScenes => SelectedFreeScene != null ? $"{SelectedFreeSceneLabel}-FreeScene" : "FreeScenes",
                 ExportLevel.AudioLibraryOnly => "Library",
                 ExportLevel.FullBackup => "All",
                 _ => "Export"
@@ -269,6 +330,9 @@ namespace Resonance.Features.ImportExport
                     Loc["ImportExportImportSummary"],
                     result.CampaignsImported, result.TracksCopied, result.TracksReused, result.TracksRejected);
 
+                if (result.FreeScenesImported > 0)
+                    summary += "\n" + string.Format(Loc["ImportExportFreeScenesSummary"], result.FreeScenesImported);
+
                 // Le détail des causes de rejet n'a d'intérêt que s'il y a effectivement des rejets -
                 // évite d'alourdir le message pour le cas normal (aucune piste rejetée).
                 if (result.TracksRejected > 0)
@@ -288,8 +352,8 @@ namespace Resonance.Features.ImportExport
             }
             catch (OperationCanceledException)
             {
-                // Pas de rollback : une campagne/piste déjà insérée avant l'annulation reste en base
-                // (comportement déjà documenté pour toute interruption d'import, cf. ImportCampaignAsync
+                // Pas de rollback : une campagne, scène libre ou piste déjà insérée avant l'annulation reste en base
+                // (comportement déjà documenté pour toute interruption d'import, cf. ImportCampaignStructureAsync
                 // côté service) - on rafraîchit donc les listes plutôt que de les laisser figées, mais
                 // sans le résumé final puisque ImportAsync n'a pas eu l'occasion de le retourner.
                 PackImportService.NotifyListsChanged();
@@ -322,6 +386,7 @@ namespace Resonance.Features.ImportExport
             ExportLevel.StructureWithChannels => LocalizationService.Instance["ImportExportLevel2"],
             ExportLevel.AudioLibraryOnly => LocalizationService.Instance["ImportExportLevel3"],
             ExportLevel.FullBackup => LocalizationService.Instance["ImportExportLevel4"],
+            ExportLevel.FreeScenes => LocalizationService.Instance["ImportExportLevel5"],
             _ => level.ToString()
         };
 

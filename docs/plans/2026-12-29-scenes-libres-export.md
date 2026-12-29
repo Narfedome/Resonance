@@ -57,15 +57,15 @@
 - Produit : `Task<List<Scene>> GetExportableFreeScenesAsync()` dans `ISceneDataService` : les scènes libres, dans leur ordre, sans la scène par défaut intacte (`Title == FreeformDefaultTitle` et aucun canal). Ne crée aucune scène.
 - Produit : `CreateFreeSceneAsync(string title, string icon, bool isFavorite)`, signature inchangée, place la scène à la plus grande `Position` des scènes libres plus un, ou à 0 s'il n'y en a aucune.
 
-- [ ] **Étape 1 : écrire les tests** :
+- [x] **Étape 1 : écrire les tests** :
   - `CreateFreeScene_AfterDeletions_IsStillLast` : créer `A`, `B`, `C`, `D`, supprimer `A` et `B`, créer `E` ; `GetFreeScenesAsync` rend les titres `C, D, E`.
   - `GetExportableFreeScenes_SkipsTheUntouchedDefaultScene` : `GetFreeScenesAsync()` (crée la scène par défaut), puis créer `Taverne`, sans canal ; le résultat est `Taverne` seule.
   - `GetExportableFreeScenes_KeepsTheDefaultScene_OnceItHasAChannel` : même départ, avec un canal dans la scène par défaut ; le résultat a pour titres `SceneDataService.FreeformDefaultTitle, "Taverne"`.
   - `GetExportableFreeScenes_CreatesNothing` : base vierge ; résultat vide, et `GetScenesAsync(SceneDataService.OrphanSceneSessionId)` vide aussi.
-- [ ] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~FreeScene"` — attendu : échec de compilation, `GetExportableFreeScenesAsync` introuvable. Une fois la méthode écrite, `CreateFreeScene_AfterDeletions_IsStillLast` échoue encore avec `C, E, D`.
-- [ ] **Étape 3 : écrire `GetExportableFreeScenesAsync` et corriger la position dans `CreateFreeSceneAsync`.**
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~FreeScene"` — attendu : échec de compilation, `GetExportableFreeScenesAsync` introuvable. Une fois la méthode écrite, `CreateFreeScene_AfterDeletions_IsStillLast` échoue encore avec `C, E, D`.
+- [x] **Étape 3 : écrire `GetExportableFreeScenesAsync` et corriger la position dans `CreateFreeSceneAsync`.**
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 2 : la sauvegarde complète écrit les scènes libres
 
@@ -80,14 +80,14 @@
 - Consomme : `ISceneDataService.GetExportableFreeScenesAsync()` (tâche 1).
 - Produit : `public class FreeSceneExport : SceneExport { public string Icon { get; set; } = string.Empty; public bool IsFavorite { get; set; } }` et `public List<FreeSceneExport> FreeScenes { get; set; } = new();` dans `ExportManifest`.
 
-- [ ] **Étape 1 : écrire les tests** (aides existantes : `ImportExportTestContext`, `AddTrackAsync`, `ReadManifestAsync`) :
+- [x] **Étape 1 : écrire les tests** (aides existantes : `ImportExportTestContext`, `AddTrackAsync`, `ReadManifestAsync`) :
   - `FullBackup_WritesFreeScenes_WithIconFavoriteAndChannels` : scène libre `Taverne`, icône `tavern`, favorite, avec un canal de réglages `Volume = 0.4`, `Position = 0`, `AutoPlay = true`, `IsLooping = false`, `FadeIn = true`, `FadeOut = true`, `IsOneShot = true`. Le manifeste a `FormatVersion == 1` et une seule `FreeScenes`, avec chacune de ces valeurs et le `TrackId` de la piste.
   - `FullBackup_LeavesOutTheUntouchedDefaultScene` : base où `GetFreeScenesAsync()` a créé la scène par défaut ; `FreeScenes` est vide.
   - `StructureWithChannels_DoesNotContainFreeScenes` : une campagne et une scène libre avec canal ; `FreeScenes` est vide et la piste de la scène libre n'est pas dans `Tracks`.
-- [ ] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `FreeScenes` introuvable.
-- [ ] **Étape 3 : extraire la lecture des canaux** de `BuildCampaignExportAsync` dans `private async Task<List<SceneTrackExport>> BuildSceneTrackExportsAsync(int sceneId, HashSet<int> trackIdsToInclude)`, puis remplir `manifest.FreeScenes` au niveau `FullBackup`, après les campagnes, en contrôlant l'annulation à chaque scène.
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `FreeScenes` introuvable.
+- [x] **Étape 3 : extraire la lecture des canaux** de `BuildCampaignExportAsync` dans `private async Task<List<SceneTrackExport>> BuildSceneTrackExportsAsync(int sceneId, HashSet<int> trackIdsToInclude)`, puis remplir `manifest.FreeScenes` au niveau `FullBackup`, après les campagnes, en contrôlant l'annulation à chaque scène.
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 3 : l'import crée les scènes libres et le bilan les compte
 
@@ -106,19 +106,19 @@
 - Produit : `public int FreeScenesImported { get; set; }` dans `ImportResult`.
 - Produit : clé de texte `ImportExportFreeScenesSummary`, « {0} scène(s) libre(s) importée(s). » et « {0} free scene(s) imported. »
 
-- [ ] **Étape 1 : écrire les tests** :
+- [x] **Étape 1 : écrire les tests** :
   - `ExportImport_FullBackup_RestoresFreeScenes` : reprendre la scène `Taverne` de la tâche 2 dans une base vierge ; titre, icône, favorite et chacun des réglages du canal sont identiques, `FreeScenesImported == 1`, et `GetScenesAsync(SceneDataService.OrphanSceneSessionId)` rend une seule scène.
   - `Import_FreeScenes_AreAddedAfterTheExistingOnes_InPackOrder` : pack avec `A` puis `B` ; la base d'arrivée a `X`, `Y`, `Z` et on a supprimé `X` et `Y` ; après l'import les titres sont `Z, A, B`.
   - `Import_FreeSceneTwice_CreatesACopy` : le même pack importé deux fois donne `A, B, A, B`.
   - `Import_FreeSceneWithARejectedTrack_KeepsTheSceneWithoutTheChannel` : manifeste signé par `SignedArchive`, une piste sans entrée audio ; la scène existe, sans canal, et `TracksRejectedMissingEntry == 1`.
   - `Import_PackFromBeforeFreeScenes_StillWorks` : manifeste JSON signé sans la propriété `FreeScenes`, avec une campagne ; `CampaignsImported == 1`, `FreeScenesImported == 0`, aucune scène libre en base.
-- [ ] **Étape 2 : lancer** la même commande qu'à la tâche 2 — attendu : échec de compilation, `FreeScenesImported` introuvable.
-- [ ] **Étape 3 : créer les scènes libres dans `ImportAsync`**, après les campagnes et avant les canaux, par `CreateFreeSceneAsync` ; ajouter chacune à `sceneLinks` pour que `ImportSceneTracksAsync` pose ses canaux ; contrôler l'annulation à chaque scène.
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : compléter le bilan** : si `FreeScenesImported > 0`, ajouter une ligne `ImportExportFreeScenesSummary` juste après `ImportExportImportSummary`.
-- [ ] **Étape 6 : mettre à jour l'annexe de couverture**, avec « (en partie : …) » pour ce qu'aucune assertion n'observe : l'affichage du bilan pour IOX-13, l'appli ancienne pour IOX-21.
-- [ ] **Étape 7 : lancer `scripts/check.sh --host`** — attendu : `tout passe`.
-- [ ] **Étape 8 : commiter.**
+- [x] **Étape 2 : lancer** la même commande qu'à la tâche 2 — attendu : échec de compilation, `FreeScenesImported` introuvable.
+- [x] **Étape 3 : créer les scènes libres dans `ImportAsync`**, après les campagnes et avant les canaux, par `CreateFreeSceneAsync` ; ajouter chacune à `sceneLinks` pour que `ImportSceneTracksAsync` pose ses canaux ; contrôler l'annulation à chaque scène.
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : compléter le bilan** : si `FreeScenesImported > 0`, ajouter une ligne `ImportExportFreeScenesSummary` juste après `ImportExportImportSummary`.
+- [x] **Étape 6 : mettre à jour l'annexe de couverture**, avec « (en partie : …) » pour ce qu'aucune assertion n'observe : l'affichage du bilan pour IOX-13, l'appli ancienne pour IOX-21.
+- [x] **Étape 7 : lancer `scripts/check.sh --host`** — attendu : `tout passe`.
+- [x] **Étape 8 : commiter.**
 
 ## Tranche 2 : exporter ses scènes libres seules
 
@@ -140,17 +140,17 @@
 - Produit : `ExportLevel.FreeScenes = 5` et `public int? FreeSceneId { get; set; }` dans `ExportRequest` (`null` : toutes ; lu à ce seul niveau).
 - Produit : `ExportAsync` lève `InvalidOperationException` à ce niveau quand il n'y a aucune scène à exporter ou que `FreeSceneId` n'est pas exportable.
 
-- [ ] **Étape 1 : écrire les tests** :
+- [x] **Étape 1 : écrire les tests** :
   - `ExportImport_AllFreeScenes_LeavesOutCampaignsAndUnusedTracks` : une campagne, deux scènes libres `A` et `B` avec chacune sa piste, une piste inutilisée ; après import : `FreeScenesImported == 2`, `CampaignsImported == 0`, `TracksCopied == 2`.
   - `Export_OneFreeScene_ContainsOnlyItAndItsTracks` : même source, `FreeSceneId` de `B` ; le manifeste n'a que la scène `B` et sa piste.
   - `Export_FreeScenes_WithNothingToExport_Throws` : base avec la seule scène par défaut intacte, puis `FreeSceneId = 999` avec une scène `A` ; `InvalidOperationException` dans les deux cas.
   - `Import_RejectsAnInconsistentManifest` : le cas `level5` devient `level6` (`ExportLevel = 6`).
   - `Import_AcceptsTheBoundaryExportLevels` : la borne `4` devient `5`.
   - `Export_StopsWhenCancelled` : ajouter `[InlineData(ExportLevel.FreeScenes)]` et une scène libre `A` à la source du test.
-- [ ] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `ExportLevel.FreeScenes` introuvable.
-- [ ] **Étape 3 : écrire le niveau dans `ExportAsync`** et accepter 1 à 5 dans `ValidateManifest`.
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `ExportLevel.FreeScenes` introuvable.
+- [x] **Étape 3 : écrire le niveau dans `ExportAsync`** et accepter 1 à 5 dans `ValidateManifest`.
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 5 : l'écran d'export
 
@@ -165,19 +165,19 @@
 - Consomme : `ExportLevel.FreeScenes`, `ExportRequest.FreeSceneId` (tâche 4) ; `GetExportableFreeScenesAsync()` (tâche 1) ; `FreeSceneItem.DisplayTitleOf(Scene)` pour tout nom de scène affiché.
 - Produit, dans le ViewModel : `SelectFreeSceneCommand`, `bool RequiresFreeSceneSelection`, `string SelectedFreeSceneLabel`.
 
-- [ ] **Étape 1 : ajouter les textes** (français, puis anglais) :
+- [x] **Étape 1 : ajouter les textes** (français, puis anglais) :
   - `ImportExportLevel5` : « Scènes libres (avec l'audio) » ; “Free scenes (with audio)”.
   - `ImportExportFreeSceneLabel` : « Scènes » ; “Scenes”.
   - `ImportExportFreeSceneTitle` : « Choisir les scènes libres » ; “Choose free scenes”.
   - `ImportExportAllFreeScenes` : « Toutes » ; “All”.
   - `ImportExportNoFreeScenes` : « Aucune scène libre à exporter. » ; “No free scene to export.”
-- [ ] **Étape 2 : corriger les textes qui énumèrent les niveaux** :
+- [x] **Étape 2 : corriger les textes qui énumèrent les niveaux** :
   - `ImportExportInfoBody`, `ImportExportInfoExport` et `ImportExportSettingsDesc` citent aussi les scènes libres.
   - `TourExportLevelBody` décrit le nouveau niveau, entre « Structure + canaux » et « Bibliothèque audio seule ».
   - `TourExportCampaignBody` dit que la ligne propose les scènes libres au niveau « Scènes libres », et qu'elle disparaît pour la bibliothèque seule et la sauvegarde complète.
-- [ ] **Étape 3 : ajouter le niveau à `SelectLevel`**, entre `StructureWithChannels` et `AudioLibraryOnly`, et à `LevelLabel`.
-- [ ] **Étape 4 : ajouter la ligne « Scènes »** à la page, sur le modèle de la ligne « Campagne », visible quand `RequiresFreeSceneSelection`. Un toucher ouvre la liste « Toutes » puis chaque scène exportable ; le choix se fait par position. Sans scène exportable, il affiche `ImportExportNoFreeScenes`. Si la scène choisie n'est plus exportable quand la page se recharge, le choix revient à « Toutes ».
-- [ ] **Étape 5 : dans `Export`**, au niveau `FreeScenes`, relire les scènes exportables avant d'ouvrir la fenêtre de progression ; s'il n'y en a aucune, afficher `ImportExportNoFreeScenes` et s'arrêter. Passer `FreeSceneId`. Nom de base du fichier : `FreeScenes` pour toutes, `<nom affiché>-FreeScene` pour une seule.
-- [ ] **Étape 6 : mettre à jour l'annexe de couverture** : IOX-18 est « (en partie : le choix par défaut, le message et l'absence de fichier ne sont pas observés) ».
-- [ ] **Étape 7 : lancer `scripts/check.sh --host`** — attendu : `tout passe`.
-- [ ] **Étape 8 : commiter.**
+- [x] **Étape 3 : ajouter le niveau à `SelectLevel`**, entre `StructureWithChannels` et `AudioLibraryOnly`, et à `LevelLabel`.
+- [x] **Étape 4 : ajouter la ligne « Scènes »** à la page, sur le modèle de la ligne « Campagne », visible quand `RequiresFreeSceneSelection`. Un toucher ouvre la liste « Toutes » puis chaque scène exportable ; le choix se fait par position. Sans scène exportable, il affiche `ImportExportNoFreeScenes`. Si la scène choisie n'est plus exportable quand la page se recharge, le choix revient à « Toutes ».
+- [x] **Étape 5 : dans `Export`**, au niveau `FreeScenes`, relire les scènes exportables avant d'ouvrir la fenêtre de progression ; s'il n'y en a aucune, afficher `ImportExportNoFreeScenes` et s'arrêter. Passer `FreeSceneId`. Nom de base du fichier : `FreeScenes` pour toutes, `<nom affiché>-FreeScene` pour une seule.
+- [x] **Étape 6 : mettre à jour l'annexe de couverture** : IOX-18 est « (en partie : le choix par défaut, le message et l'absence de fichier ne sont pas observés) ».
+- [x] **Étape 7 : lancer `scripts/check.sh --host`** — attendu : `tout passe`.
+- [x] **Étape 8 : commiter.**

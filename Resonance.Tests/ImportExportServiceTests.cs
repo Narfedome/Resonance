@@ -77,8 +77,8 @@ public class TrackSaveFailingLibraryDataService : ILibraryDataService
 }
 
 /// <summary>
-/// Délègue tout à un vrai ISceneDataService mais annule le jeton juste après le premier
-/// SaveCampaignAsync terminé : simule l'utilisateur qui annule pendant la création des campagnes.
+/// Délègue tout à un vrai ISceneDataService mais annule le jeton juste après la première campagne ou
+/// scène libre créée : simule l'utilisateur qui annule pendant la création des campagnes ou des scènes libres.
 /// </summary>
 public class CancellingSceneDataService : ISceneDataService
 {
@@ -97,6 +97,13 @@ public class CancellingSceneDataService : ISceneDataService
         _cancellation.Cancel();
     }
 
+    public async Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite)
+    {
+        var scene = await _inner.CreateFreeSceneAsync(title, icon, isFavorite);
+        _cancellation.Cancel();
+        return scene;
+    }
+
     public Task<List<Campaign>> GetCampaignsAsync() => _inner.GetCampaignsAsync();
     public Task DeleteCampaignAsync(Campaign campaign) => _inner.DeleteCampaignAsync(campaign);
     public Task ReorderCampaignsAsync(List<int> orderedCampaignIds) => _inner.ReorderCampaignsAsync(orderedCampaignIds);
@@ -110,7 +117,7 @@ public class CancellingSceneDataService : ISceneDataService
     public Task ReorderScenesAsync(List<int> orderedSceneIds) => _inner.ReorderScenesAsync(orderedSceneIds);
     public Task<Scene> GetOrCreateOrphanSceneAsync() => _inner.GetOrCreateOrphanSceneAsync();
     public Task<List<Scene>> GetFreeScenesAsync() => _inner.GetFreeScenesAsync();
-    public Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite) => _inner.CreateFreeSceneAsync(title, icon, isFavorite);
+    public Task<List<Scene>> GetExportableFreeScenesAsync() => _inner.GetExportableFreeScenesAsync();
     public Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId) => _inner.GetSceneTrackKindCountsAsync(sceneId);
     public Task<List<SceneTrack>> GetSceneTracksAsync(int sceneId) => _inner.GetSceneTracksAsync(sceneId);
     public Task SaveSceneTrackAsync(SceneTrack sceneTrack) => _inner.SaveSceneTrackAsync(sceneTrack);
@@ -458,10 +465,11 @@ public class ImportExportServiceTests : IDisposable
     }
 
     /// <summary>Écrit manifest.json + une signature manifest.sig valide, comme le ferait un vrai export.</summary>
-    private static void WriteSignedManifest(ZipArchive zip, ExportManifest manifest)
-    {
-        var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(manifest);
+    private static void WriteSignedManifest(ZipArchive zip, ExportManifest manifest) =>
+        WriteSignedManifest(zip, JsonSerializer.SerializeToUtf8Bytes(manifest));
 
+    private static void WriteSignedManifest(ZipArchive zip, byte[] manifestBytes)
+    {
         var manifestEntry = zip.CreateEntry("manifest.json", CompressionLevel.Optimal);
         using (var s = manifestEntry.Open())
             s.Write(manifestBytes);
@@ -704,6 +712,286 @@ public class ImportExportServiceTests : IDisposable
         Assert.Equal("Utilisée", (await dest.Scenes.GetSceneTracksAsync(importedScene.Id)).Single().Track.Title);
     }
 
+    /// <summary>Scène libre favorite « Taverne », avec un canal dont chaque réglage s'écarte de sa valeur par défaut. Rend la piste du canal.</summary>
+    private async Task<Track> AddTavernFreeSceneAsync(ImportExportTestContext ctx)
+    {
+        var track = await AddTrackAsync(ctx, "Brouhaha");
+        var scene = await ctx.Scenes.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: true);
+        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack
+        {
+            SceneId = scene.Id,
+            Track = track,
+            Volume = 0.4,
+            Position = 2,
+            AutoPlay = true,
+            IsLooping = false,
+            FadeIn = true,
+            FadeOut = true,
+            IsOneShot = true
+        });
+        return track;
+    }
+
+    [Fact]
+    public async Task FullBackup_WritesFreeScenes_WithIconFavoriteAndChannels()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        var track = await AddTavernFreeSceneAsync(source);
+        await source.Scenes.CreateFreeSceneAsync("Forêt", "tavern", isFavorite: false);
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
+
+        var manifest = await ReadManifestAsync(zipStream);
+        Assert.Equal(1, manifest.FormatVersion);
+        Assert.Equal(new[] { "Taverne", "Forêt" }, manifest.FreeScenes.Select(s => s.Title));
+        var freeScene = manifest.FreeScenes[0];
+        Assert.Equal("tavern", freeScene.Icon);
+        Assert.True(freeScene.IsFavorite);
+        var channel = Assert.Single(freeScene.SceneTracks);
+        Assert.Equal(track.Id, channel.TrackId);
+        Assert.Equal(0.4, channel.Volume);
+        Assert.Equal(2, channel.Position);
+        Assert.True(channel.AutoPlay);
+        Assert.False(channel.IsLooping);
+        Assert.True(channel.FadeIn);
+        Assert.True(channel.FadeOut);
+        Assert.True(channel.IsOneShot);
+    }
+
+    [Fact]
+    public async Task ExportImport_FullBackup_RestoresFreeScenes()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        await AddTavernFreeSceneAsync(source);
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
+
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        zipStream.Position = 0;
+        var result = await dest.Service.ImportAsync(zipStream);
+
+        Assert.Equal(1, result.FreeScenesImported);
+        var scene = Assert.Single(await dest.Scenes.GetScenesAsync(SceneDataService.OrphanSceneSessionId));
+        Assert.Equal("Taverne", scene.Title);
+        Assert.Equal("tavern", scene.Icon);
+        Assert.True(scene.IsFavorite);
+        var channel = Assert.Single(await dest.Scenes.GetSceneTracksAsync(scene.Id));
+        Assert.Equal("Brouhaha", channel.Track.Title);
+        Assert.Equal(0.4, channel.Volume);
+        Assert.Equal(2, channel.Position);
+        Assert.True(channel.AutoPlay);
+        Assert.False(channel.IsLooping);
+        Assert.True(channel.FadeIn);
+        Assert.True(channel.FadeOut);
+        Assert.True(channel.IsOneShot);
+    }
+
+    private static MemoryStream ArchiveWithFreeScenesAAndB() => SignedArchive(new ExportManifest
+    {
+        ExportLevel = 4,
+        FreeScenes = { new FreeSceneExport { Title = "A", Icon = "tavern" }, new FreeSceneExport { Title = "B", Icon = "swords" } }
+    });
+
+    private static async Task<IEnumerable<string>> FreeSceneTitlesAsync(ImportExportTestContext ctx) =>
+        (await ctx.Scenes.GetScenesAsync(SceneDataService.OrphanSceneSessionId)).Select(s => s.Title);
+
+    [Fact]
+    public async Task Import_FreeScenes_AreAddedAfterTheExistingOnes_InPackOrder()
+    {
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        var x = await dest.Scenes.CreateFreeSceneAsync("X", "campfire", isFavorite: false);
+        var y = await dest.Scenes.CreateFreeSceneAsync("Y", "campfire", isFavorite: false);
+        await dest.Scenes.CreateFreeSceneAsync("Z", "campfire", isFavorite: false);
+        await dest.Scenes.DeleteSceneAsync(x);
+        await dest.Scenes.DeleteSceneAsync(y);
+
+        using var archive = ArchiveWithFreeScenesAAndB();
+        await dest.Service.ImportAsync(archive);
+
+        Assert.Equal(new[] { "Z", "A", "B" }, await FreeSceneTitlesAsync(dest));
+    }
+
+    [Fact]
+    public async Task Import_FreeSceneTwice_CreatesACopy()
+    {
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        using var archive = ArchiveWithFreeScenesAAndB();
+
+        await dest.Service.ImportAsync(archive);
+        archive.Position = 0;
+        await dest.Service.ImportAsync(archive);
+
+        Assert.Equal(new[] { "A", "B", "A", "B" }, await FreeSceneTitlesAsync(dest));
+    }
+
+    [Fact]
+    public async Task Import_CancelledWhileCreatingFreeScenes_KeepsTheFirstOne()
+    {
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        using var cancellation = new CancellationTokenSource();
+        var service = new ImportExportService(new CancellingSceneDataService(dest.Scenes, cancellation), dest.Library, dest.Store);
+        using var archive = ArchiveWithFreeScenesAAndB();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(archive, cancellationToken: cancellation.Token));
+
+        Assert.Equal(new[] { "A" }, await FreeSceneTitlesAsync(dest));
+    }
+
+    [Fact]
+    public async Task Import_FreeSceneWithARejectedTrack_KeepsTheSceneWithoutTheChannel()
+    {
+        var hash = new string('b', 64);
+        using var archive = SignedArchive(new ExportManifest
+        {
+            ExportLevel = 4,
+            Tracks = { new TrackExport { Id = 1, Title = "Absente", Hash = hash, FileEntry = $"tracks/{hash}.wav" } },
+            FreeScenes = { new FreeSceneExport { Title = "Taverne", Icon = "tavern", SceneTracks = { new SceneTrackExport { TrackId = 1 } } } }
+        });
+
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        var result = await dest.Service.ImportAsync(archive);
+
+        Assert.Equal(1, result.TracksRejectedMissingEntry);
+        Assert.Equal(new[] { "Taverne" }, await FreeSceneTitlesAsync(dest));
+        // Omis en base, pas seulement ignoré au chargement de la scène.
+        Assert.Equal(0, await dest.Db.Connection.Table<Resonance.Data.Entities.SceneTrackEntity>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Import_PackFromBeforeFreeScenes_StillWorks()
+    {
+        // Manifeste au format des anciens exports : pas de propriété "FreeScenes".
+        var manifestBytes = Encoding.UTF8.GetBytes("""
+            {"FormatVersion":1,"ExportLevel":4,"Campaigns":[{"Title":"C","Sessions":[]}],"Tracks":[],"Library":{"Categories":[]}}
+            """);
+        using var zipStream = new MemoryStream();
+        using (var zip = new ZipArchive(zipStream, ZipArchiveMode.Create, leaveOpen: true))
+            WriteSignedManifest(zip, manifestBytes);
+
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        zipStream.Position = 0;
+        var result = await dest.Service.ImportAsync(zipStream);
+
+        Assert.Equal((1, 0), (result.CampaignsImported, result.FreeScenesImported));
+        Assert.Empty(await FreeSceneTitlesAsync(dest));
+    }
+
+    [Fact]
+    public async Task FullBackup_LeavesOutTheUntouchedDefaultScene()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        Assert.Single(await source.Scenes.GetFreeScenesAsync());
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
+
+        Assert.Empty((await ReadManifestAsync(zipStream)).FreeScenes);
+    }
+
+    [Theory]
+    [InlineData(ExportLevel.StructureOnly, new[] { "C" }, new string[0], new string[0])]
+    [InlineData(ExportLevel.StructureWithChannels, new[] { "C" }, new[] { "Pluie" }, new[] { "Pluie" })]
+    [InlineData(ExportLevel.AudioLibraryOnly, new string[0], new string[0], new[] { "Pluie", "Brouhaha", "Inutilisée" })]
+    public async Task OtherLevels_ContainOnlyTheirOwnContent(ExportLevel level, string[] campaigns, string[] channels, string[] tracks)
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        var campaign = new Campaign { Title = "C" };
+        await source.Scenes.SaveCampaignAsync(campaign);
+        await source.Scenes.SaveCampaignAsync(new Campaign { Title = "Autre campagne" });
+        var session = new Session { CampaignId = campaign.Id, Title = "Chapitre 1" };
+        await source.Scenes.SaveSessionAsync(session);
+        var scene = new Scene { SessionId = session.Id, Title = "Forêt" };
+        await source.Scenes.SaveSceneAsync(scene);
+        var campaignTrack = await AddTrackAsync(source, "Pluie");
+        await source.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = scene.Id, Track = campaignTrack });
+        var freeSceneTrack = await AddTrackAsync(source, "Brouhaha");
+        var freeScene = await source.Scenes.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: false);
+        await source.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = freeScene.Id, Track = freeSceneTrack });
+        var unusedTrack = await AddTrackAsync(source, "Inutilisée");
+        var titlesById = new[] { campaignTrack, freeSceneTrack, unusedTrack }.ToDictionary(t => t.Id, t => t.Title);
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = level, CampaignId = campaign.Id }, zipStream);
+
+        var manifest = await ReadManifestAsync(zipStream);
+        Assert.Empty(manifest.FreeScenes);
+        Assert.Equal(campaigns, manifest.Campaigns.Select(c => c.Title));
+        Assert.Equal(channels, manifest.Campaigns.SelectMany(c => c.Sessions).SelectMany(s => s.Scenes)
+            .SelectMany(s => s.SceneTracks).Select(t => titlesById[t.TrackId]));
+        Assert.Equal(tracks, manifest.Tracks.Select(t => t.Title));
+        using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
+        Assert.Equal(tracks.Length, zip.Entries.Count(e => e.FullName.StartsWith("tracks/")));
+    }
+
+    /// <summary>Une campagne, les scènes libres « A » et « B » avec chacune sa piste, et une piste inutilisée. Rend l'id de « B ».</summary>
+    private async Task<int> AddCampaignAndFreeScenesAAndBAsync(ImportExportTestContext ctx)
+    {
+        await ctx.Scenes.SaveCampaignAsync(new Campaign { Title = "C" });
+        await AddTrackAsync(ctx, "Inutilisée");
+        var a = await ctx.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
+        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = a.Id, Track = await AddTrackAsync(ctx, "Piste de A") });
+        var b = await ctx.Scenes.CreateFreeSceneAsync("B", "swords", isFavorite: false);
+        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = b.Id, Track = await AddTrackAsync(ctx, "Piste de B"), Volume = 0.4 });
+        return b.Id;
+    }
+
+    [Fact]
+    public async Task ExportImport_AllFreeScenes_LeavesOutCampaignsAndUnusedTracks()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        await AddCampaignAndFreeScenesAAndBAsync(source);
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FreeScenes }, zipStream);
+
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        zipStream.Position = 0;
+        var result = await dest.Service.ImportAsync(zipStream);
+
+        Assert.Equal((2, 0, 2), (result.FreeScenesImported, result.CampaignsImported, result.TracksCopied));
+        Assert.Equal(new[] { "A", "B" }, await FreeSceneTitlesAsync(dest));
+        foreach (var scene in await dest.Scenes.GetScenesAsync(SceneDataService.OrphanSceneSessionId))
+            Assert.Equal($"Piste de {scene.Title}", Assert.Single(await dest.Scenes.GetSceneTracksAsync(scene.Id)).Track.Title);
+    }
+
+    [Fact]
+    public async Task Export_OneFreeScene_ContainsOnlyItAndItsTracks()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        var sceneB = await AddCampaignAndFreeScenesAAndBAsync(source);
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FreeScenes, FreeSceneId = sceneB }, zipStream);
+
+        var manifest = await ReadManifestAsync(zipStream);
+        var scene = Assert.Single(manifest.FreeScenes);
+        Assert.Equal("B", scene.Title);
+        var track = Assert.Single(manifest.Tracks);
+        Assert.Equal("Piste de B", track.Title);
+        var channel = Assert.Single(scene.SceneTracks);
+        Assert.Equal((track.Id, 0.4), (channel.TrackId, channel.Volume));
+        Assert.Empty(manifest.Campaigns);
+        Assert.Null(manifest.Library);
+    }
+
+    [Fact]
+    public async Task Export_FreeScenes_WithNothingToExport_Throws()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        Assert.Single(await source.Scenes.GetFreeScenesAsync());
+        using var zipStream = new MemoryStream();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => source.Service.ExportAsync(
+            new ExportRequest { Level = ExportLevel.FreeScenes }, zipStream));
+
+        await source.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => source.Service.ExportAsync(
+            new ExportRequest { Level = ExportLevel.FreeScenes, FreeSceneId = 999 }, zipStream));
+
+        Assert.Equal(0, zipStream.Length);
+    }
+
     [Fact]
     public async Task Import_PackFromBeforeSpellsWereRemoved_IgnoresSpellsAndTheirCategories()
     {
@@ -715,12 +1003,7 @@ public class ImportExportServiceTests : IDisposable
             """);
         using var zipStream = new MemoryStream();
         using (var zip = new ZipArchive(zipStream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            using (var s = zip.CreateEntry("manifest.json").Open())
-                s.Write(manifestBytes);
-            using (var s = zip.CreateEntry("manifest.sig").Open())
-                s.Write(Encoding.ASCII.GetBytes(Convert.ToHexString(ImportExportService.ComputeManifestSignature(manifestBytes))));
-        }
+            WriteSignedManifest(zip, manifestBytes);
 
         await using var dest = await ImportExportTestContext.CreateAsync();
         zipStream.Position = 0;
@@ -873,7 +1156,7 @@ public class ImportExportServiceTests : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => dest.Service.ImportAsync(archive));
     }
 
-    public static TheoryData<string> InvalidManifests => new() { "level0", "level5", "shortHash", "entryOtherHash", "entryBadName" };
+    public static TheoryData<string> InvalidManifests => new() { "level0", "level6", "shortHash", "entryOtherHash", "entryBadName" };
 
     [Theory]
     [MemberData(nameof(InvalidManifests))]
@@ -884,7 +1167,7 @@ public class ImportExportServiceTests : IDisposable
         var manifest = kind switch
         {
             "level0" => new ExportManifest { ExportLevel = 0 },
-            "level5" => new ExportManifest { ExportLevel = 5 },
+            "level6" => new ExportManifest { ExportLevel = 6 },
             "shortHash" => new ExportManifest { ExportLevel = 3, Tracks = { new TrackExport { Hash = "abc", FileEntry = $"tracks/{hash}.wav" } } },
             "entryOtherHash" => new ExportManifest { ExportLevel = 3, Tracks = { new TrackExport { Hash = hash, FileEntry = $"tracks/{other}.wav" } } },
             _ => new ExportManifest { ExportLevel = 3, Tracks = { new TrackExport { Hash = hash, FileEntry = $"audio/{hash}.wav" } } },
@@ -898,7 +1181,7 @@ public class ImportExportServiceTests : IDisposable
 
     [Theory]
     [InlineData(1)]
-    [InlineData(4)]
+    [InlineData(5)]
     public async Task Import_AcceptsTheBoundaryExportLevels(int level)
     {
         using var archive = SignedArchive(new ExportManifest { ExportLevel = level, Campaigns = { new CampaignExport { Title = "C" } } });
@@ -913,6 +1196,7 @@ public class ImportExportServiceTests : IDisposable
     [InlineData(ExportLevel.StructureOnly)]
     [InlineData(ExportLevel.AudioLibraryOnly)]
     [InlineData(ExportLevel.FullBackup)]
+    [InlineData(ExportLevel.FreeScenes)]
     public async Task Export_StopsWhenCancelled(ExportLevel level)
     {
         await using var source = await ImportExportTestContext.CreateAsync();
@@ -920,6 +1204,7 @@ public class ImportExportServiceTests : IDisposable
         var campaign = new Campaign { Title = "C" };
         await source.Scenes.SaveCampaignAsync(campaign);
         await source.Scenes.SaveSessionAsync(new Session { CampaignId = campaign.Id, Title = "S" });
+        await source.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
 
         using var zipStream = new MemoryStream();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.Service.ExportAsync(

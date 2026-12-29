@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Resonance.Features.AudioMixer.FreeScenes;
 using Resonance.Models;
 using Resonance.Resources.Icons;
+using Resonance.Services;
 
 namespace Resonance.Features.AudioMixer
 {
@@ -97,11 +98,12 @@ namespace Resonance.Features.AudioMixer
 
         private async Task<bool> EditFreeSceneAsync(Scene scene)
         {
+            var displayedTitle = FreeSceneItem.DisplayTitleOf(scene);
             var dialog = new FreeSceneEditViewModel(Loc["FreeSceneEditTitle"], Loc["BtnSave"], showCreateHint: false,
-                FreeSceneItem.DisplayTitleOf(scene), scene.Icon, scene.IsFavorite);
+                displayedTitle, scene.Icon, scene.IsFavorite);
             if (await ShowDialogAsync(new FreeSceneEditDialog(dialog)) != true) return false;
 
-            scene.Title = dialog.Name;
+            scene.Title = SceneDataService.FreeSceneTitleToSave(scene.Title, displayedTitle, dialog.Name);
             scene.Icon = dialog.SelectedIconKey;
             scene.IsFavorite = dialog.IsFavorite;
             await _sceneDataService.SaveSceneAsync(scene);
