@@ -164,6 +164,14 @@ namespace Resonance.Services
         /// </summary>
         public const string FreeformDefaultTitle = "Freeform";
 
+        /// <summary>
+        /// Titre à enregistrer quand l'utilisateur valide la modification d'une scène libre :
+        /// <paramref name="currentTitle"/> est le titre enregistré, <paramref name="displayedTitle"/>
+        /// le nom qui préremplissait le champ, <paramref name="enteredTitle"/> le nom validé.
+        /// </summary>
+        public static string FreeSceneTitleToSave(string currentTitle, string displayedTitle, string enteredTitle) =>
+            enteredTitle;
+
         // ── Scènes libres ─────────────────────────────────────────
         // Plusieurs scènes hors campagne (SessionId = 0), chacune avec son icône et son étoile
         // favorite : elles vivent à part des campagnes, une seule scène joue à la fois.
