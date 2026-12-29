@@ -62,3 +62,4 @@ Tranche 2 : fusionnée, 2 tours de revue, niveau normal
 - Revue du correctif : tour 1, Standards rien, Spec rien. Convergée en 1 tour. 290 tests passent.
 - Essai du correctif et du jalon entier sur l'émulateur (1.3.462) : icône seule changée, titre resté `Freeform` et scène absente de la liste d'export ; scène renommée proposée ; sauvegarde complète restaurée à l'identique dans une appli vide (5 campagnes, 4 scènes libres) ; bulle « Campaign or free scenes » vue en anglais.
 - Correctif nom-scene-par-defaut : le dialogue enregistrait le nom traduit de la scène par défaut comme titre.
+Correctif nom-scene-par-defaut : niveau normal
