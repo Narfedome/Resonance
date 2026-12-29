@@ -6,6 +6,7 @@ The verification contract of this project. The `check-contract.sh` script of the
 - **Target systems**: linux,windows.
 - **Manual test**: `dotnet build Resonance/Resonance.csproj -f net10.0-android -t:Run`.
 - **Deployment**: to define.
+- **Security domains**: supply-chain.
 
 ## Components
 

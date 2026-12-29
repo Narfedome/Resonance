@@ -8,7 +8,7 @@
 
 ## Vérification
 
-<!-- Colle le résultat de `scripts/check.sh --complet` et dis ce que tu as essayé à la main. -->
+<!-- Colle le résultat de `scripts/check.sh --full` et dis ce que tu as essayé à la main. -->
 
 ## Risque
 

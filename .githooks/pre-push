@@ -1,5 +1,27 @@
 #!/usr/bin/env bash
-# Avant chaque `git push` : les vérifications de la CI sur la machine courante.
-# La CI refait tout sous Linux et Windows ; `git push --no-verify` passe outre.
-# Activation, une fois par clone : git config core.hooksPath .githooks
+# Before each `git push`: the CI's checks on the current machine.
+# The CI runs everything again on Linux and Windows; `git push --no-verify` skips it.
+# Enable it once per clone: git config core.hooksPath .githooks
+# A push that sends no code skips the checks: when every pushed reference is a
+# deletion, or a tag whose commit the remote already has (a remote-tracking
+# branch of this remote contains it). Git gives one line per reference on the
+# standard input: `<local ref> <local sha> <remote ref> <remote sha>`, with a
+# local sha of zeros for a deletion (githooks(5)).
+set -euo pipefail
+remote="$1"
+verify=false
+while read -r local_ref local_sha remote_ref _; do
+  [[ -n $local_ref ]] || continue
+  [[ $local_sha =~ ^0+$ ]] && continue
+  if [[ $remote_ref == refs/tags/* ]] &&
+    commit="$(git rev-parse -q --verify "$local_sha^{commit}")" &&
+    [[ -z $(git rev-list -n 1 "$commit" --not --remotes="$remote") ]]; then
+    continue
+  fi
+  verify=true
+done
+if ! $verify; then
+  echo "pre-push: no code sent (deletions, or tags of commits already on $remote), checks skipped"
+  exit 0
+fi
 exec "$(git rev-parse --show-toplevel)/scripts/check.sh" --host

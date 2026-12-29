@@ -1,9 +1,9 @@
-# Contrôle hebdomadaire de sécurité : secrets sur tout l'historique, audit des
-# dépendances et analyse statique, dans trois jobs qui tournent l'un sans les
-# autres. Si l'un échoue, un quatrième job ouvre une issue étiquetée `securite`,
-# ou commente celle qui est ouverte. Seul ce dernier a le droit d'écrire des
-# issues, et il ne lance aucun outil tiers.
-name: Sécurité
+# Weekly security check: secrets over the whole history, dependency audit (when
+# a component has one) and static analysis, in jobs that run independently. If
+# one fails, a last job opens an issue labelled `security`, or comments on the
+# open one. Only that
+# last job may write issues, and it runs no third-party tool.
+name: Security
 
 on:
   schedule:
@@ -15,16 +15,16 @@ permissions:
 
 jobs:
   secrets:
-    name: secrets, tout l'historique
+    name: secrets, whole history
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Installation de gitleaks
+      - name: gitleaks install
         shell: bash
-        # Version fixée, archive vérifiée par sa somme SHA-256 (gitleaks_8.30.1_checksums.txt).
+        # Pinned version, archive checked against its SHA-256 sum (gitleaks_8.30.1_checksums.txt).
         run: |
           case "$RUNNER_OS" in
             Linux) f=gitleaks_8.30.1_linux_x64.tar.gz s=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
@@ -32,20 +32,20 @@ jobs:
             macOS) f=gitleaks_8.30.1_darwin_arm64.tar.gz s=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5 ;;
           esac
           curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$f"
-          if command -v sha256sum >/dev/null; then somme=(sha256sum); else somme=(shasum -a 256); fi
-          echo "$s  $RUNNER_TEMP/$f" | "${somme[@]}" -c -
+          if command -v sha256sum >/dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+          echo "$s  $RUNNER_TEMP/$f" | "${sum[@]}" -c -
           mkdir -p "$RUNNER_TEMP/gitleaks"
           case "$f" in
             *.zip) "$SYSTEMROOT/System32/tar.exe" -xf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;; # le tar de Windows lit les zip, unzip manque sur l'image
             *) tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;;
           esac
           echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
-      - name: Secrets, tout l'historique
+      - name: Secrets, whole history
         shell: bash
         run: gitleaks git --redact --no-banner .
 
   audit:
-    name: audit des dépendances
+    name: dependency audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -60,48 +60,74 @@ jobs:
           dotnet restore Resonance.Tests/Resonance.Tests.csproj
           dotnet list Resonance.Tests/Resonance.Tests.csproj package --vulnerable --include-transitive | tee audit.txt
           if grep -Eq '\b(High|Critical)\b' audit.txt; then exit 1; fi
-  # Analyse statique avec Semgrep CE et les règles du registre (p/default).
-  # Faits lus le 2026-11-20 :
-  # - dernière version publiée de Semgrep : 1.186.0, du 18 novembre 2026
-  #   (https://pypi.org/project/semgrep/) ;
-  # - pipx est préinstallé sur l'image ubuntu-latest (pipx 1.16.7 sur Ubuntu 24.04,
-  #   https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
-  # Dependabot ne suit pas cette version : la changer ici à la main.
-  # La première étape affiche tous les constats et ne fait jamais échouer le job.
-  # La seconde échoue sur un constat de sévérité ERROR.
-  # Pour écarter un faux positif, mettre `# nosemgrep: <règle>` sur la ligne du
-  # constat, et écrire la raison dans un commentaire juste au-dessus.
+
+  # Static analysis with Semgrep CE. Nothing is resolved at run time:
+  # - Semgrep and each of its dependencies are pinned with their hash in
+  #   tools/python/semgrep.txt, compiled from tools/python/semgrep.in with
+  #   `uv pip compile --generate-hashes --universal --python-version 3.12
+  #   tools/python/semgrep.in -o tools/python/semgrep.txt`, and installed with
+  #   --require-hashes. Dependabot (`pip`, folder /tools/python) proposes their
+  #   updates.
+  # - uv is pinned by the `version` input of setup-uv.
+  # - The rules come from the semgrep/semgrep-rules repository at a fixed commit,
+  #   whose archive is checked against its SHA-256 before use. Dependabot does not
+  #   follow it: to update, change RULES_COMMIT and RULES_SHA256 together. Facts
+  #   read on 2026-12-06 on https://github.com/semgrep/semgrep-rules: commit
+  #   8eb1ac1eaf0926a8b0434a68552f74edcda40db4 of 5 December 2026, rules under the
+  #   Semgrep Rules License v1.0. The folders scanned are those of the project's
+  #   languages; Semgrep skips the `*.test.yaml` files of the repository.
+  # The first step prints every finding and never fails the job.
+  # The second one fails on a finding of severity ERROR.
+  # To set aside a false positive, put `# nosemgrep: <rule>` on the finding's
+  # line, and write the reason in a comment just above.
   analysis:
-    name: analyse statique
+    name: static analysis
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      RULES_COMMIT: 8eb1ac1eaf0926a8b0434a68552f74edcda40db4
+      RULES_SHA256: 8ed3ded7ad8380329d56ac54885f25654b08bf70db3027523c14d8dc7fcfd8c2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Installation de Semgrep
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.13.13"
+      - name: Semgrep install
         shell: bash
-        run: pipx install semgrep==1.186.0
-      - name: Analyse, tous les constats
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/semgrep"
+          uv pip install --python "$RUNNER_TEMP/semgrep" --require-hashes -r tools/python/semgrep.txt
+          echo "$RUNNER_TEMP/semgrep/bin" >>"$GITHUB_PATH"
+      - name: Semgrep rules
         shell: bash
-        # Sans l'option d'erreur, Semgrep sort avec 0 malgré des constats. Une erreur de
-        # l'outil lui-même (règles injoignables) ne doit pas non plus bloquer ici.
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o rules.tar.gz "https://github.com/semgrep/semgrep-rules/archive/$RULES_COMMIT.tar.gz"
+          echo "$RULES_SHA256  rules.tar.gz" | sha256sum -c -
+          tar -xzf rules.tar.gz
+          mv "semgrep-rules-$RULES_COMMIT" rules
+      - name: Analysis, all findings
+        shell: bash
+        # Without the error option, Semgrep exits with 0 despite findings. An error
+        # of the tool itself must not block here either.
         continue-on-error: true
-        run: semgrep scan --config p/default --metrics=off
-      - name: Analyse, constats ERROR
+        run: semgrep scan --metrics=off --config "$RUNNER_TEMP/rules/generic" --config "$RUNNER_TEMP/rules/yaml" --config "$RUNNER_TEMP/rules/bash" --config "$RUNNER_TEMP/rules/dockerfile" --config "$RUNNER_TEMP/rules/csharp"
+      - name: Analysis, ERROR findings
         shell: bash
-        run: semgrep scan --config p/default --metrics=off --severity ERROR --error
+        run: semgrep scan --metrics=off --config "$RUNNER_TEMP/rules/generic" --config "$RUNNER_TEMP/rules/yaml" --config "$RUNNER_TEMP/rules/bash" --config "$RUNNER_TEMP/rules/dockerfile" --config "$RUNNER_TEMP/rules/csharp" --severity ERROR --error
 
   issue:
-    name: issue de sécurité
+    name: security issue
     needs: [secrets, audit, analysis]
     if: ${{ failure() }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - name: Ouvrir ou commenter l'issue
+      - name: Open or comment on the issue
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -109,17 +135,17 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SECRETS: ${{ needs.secrets.result }}
           AUDIT: ${{ needs.audit.result }}
-          ANALYSE: ${{ needs.analysis.result }}
+          ANALYSIS: ${{ needs.analysis.result }}
         run: |
-          echecs=""
-          [[ $SECRETS == success ]] || echecs+="secrets ($SECRETS) "
-          [[ $AUDIT == success ]] || echecs+="audit des dépendances ($AUDIT) "
-          [[ $ANALYSE == success ]] || echecs+="analyse statique ($ANALYSE) "
-          gh label create securite --color B60205 --description "Contrôle de sécurité en échec" --force
-          numero="$(gh issue list --label securite --state open --json number --jq '.[0].number')"
-          if [[ -n $numero ]]; then
-            gh issue comment "$numero" --body "Le contrôle hebdomadaire échoue encore : ${echecs}. Journal : $RUN_URL"
+          failures=""
+          [[ $SECRETS == success ]] || failures+="secrets ($SECRETS) "
+          [[ $AUDIT == success ]] || failures+="dependency audit ($AUDIT) "
+          [[ $ANALYSIS == success ]] || failures+="static analysis ($ANALYSIS) "
+          gh label create security --color B60205 --description "Failing security check" --force
+          number="$(gh issue list --label security --state open --json number --jq '.[0].number')"
+          if [[ -n $number ]]; then
+            gh issue comment "$number" --body "The weekly check still fails: ${failures}. Log: $RUN_URL"
           else
-            gh issue create --title "Sécurité : contrôle hebdomadaire en échec" --label securite \
-              --body "Le contrôle hebdomadaire de sécurité échoue : ${echecs}. Le détail est dans le journal : $RUN_URL"
+            gh issue create --title "Security: weekly check failing" --label security \
+              --body "The weekly security check fails: ${failures}. The details are in the log: $RUN_URL"
           fi

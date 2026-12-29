@@ -14,4 +14,4 @@ Pour écarter une règle du plugin dans ce projet, écris une ligne de cette for
 
 ## For the plugin
 
-<!-- Les règles valables hors de ce projet, que /izanagi:retro range ici, en attente d'être proposées au plugin Izanagi par /izanagi:contribuer. Le relecteur et l'implémenteur les appliquent déjà. -->
+<!-- Les règles valables hors de ce projet, que /izanagi:retro range ici, en attente d'être proposées au plugin Izanagi par /izanagi:contribute. Le relecteur et l'implémenteur les appliquent déjà. -->

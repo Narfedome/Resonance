@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Notes d'une version : écrit sur la sortie standard la section `## [X.Y.Z]` de
-# CHANGELOG.md, sans sa ligne de titre, jusqu'au titre `## ` suivant ou à la fin
-# du fichier. La CI de release s'en sert pour le corps de la release.
+# Notes of a version: writes to standard output the `## [X.Y.Z]` section of
+# CHANGELOG.md, without its title line, up to the next `## ` title or the end of
+# the file. The release CI uses it for the body of the release.
 #
-#   scripts/notes-de-version.sh <X.Y.Z>
+#   scripts/release-notes.sh <X.Y.Z>
 #
-# Sort avec 1 si CHANGELOG.md manque ou n'a pas de section (ou une section vide)
-# pour cette version, avec 2 si l'argument n'est pas de la forme X.Y.Z.
+# Exits with 1 if CHANGELOG.md is missing or has no section (or an empty section)
+# for this version, with 2 if the argument is not of the form X.Y.Z.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 usage() {
-  echo "usage : scripts/notes-de-version.sh <X.Y.Z>" >&2
+  echo "usage: scripts/release-notes.sh <X.Y.Z>" >&2
   exit 2
 }
 
@@ -20,30 +20,30 @@ usage() {
 version="$1"
 
 if [[ ! -f CHANGELOG.md ]]; then
-  echo "notes-de-version.sh : CHANGELOG.md absent" >&2
+  echo "release-notes.sh: CHANGELOG.md missing" >&2
   exit 1
 fi
 
-# Retire le retour chariot d'un fichier CRLF, repère le titre de la version
-# (comparaison de texte, les points ne sont pas des jointures), garde les lignes
-# jusqu'au titre suivant, puis retire les lignes vides du début et de la fin.
-notes="$(awk -v titre="## [$version]" '
+# Removes the carriage return of a CRLF file, finds the version's title (text
+# comparison, the dots are not wildcards), keeps the lines up to the next title,
+# then removes the empty lines at the start and at the end.
+notes="$(awk -v title="## [$version]" '
   { sub(/\r$/, "") }
   /^## / {
-    if (dedans) exit
-    if (index($0, titre) == 1) { dedans = 1; next }
+    if (inside) exit
+    if (index($0, title) == 1) { inside = 1; next }
   }
-  dedans {
-    if ($0 ~ /^[[:space:]]*$/) { vides++; next }
-    if (vu) { for (; vides > 0; vides--) print "" }
-    vides = 0
-    vu = 1
+  inside {
+    if ($0 ~ /^[[:space:]]*$/) { blanks++; next }
+    if (seen) { for (; blanks > 0; blanks--) print "" }
+    blanks = 0
+    seen = 1
     print
   }
 ' CHANGELOG.md)"
 
 if [[ -z $notes ]]; then
-  echo "notes-de-version.sh : CHANGELOG.md n'a pas de section [$version]" >&2
+  echo "release-notes.sh: CHANGELOG.md has no section [$version]" >&2
   exit 1
 fi
 printf '%s\n' "$notes"
