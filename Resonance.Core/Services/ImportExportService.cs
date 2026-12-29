@@ -97,22 +97,23 @@ namespace Resonance.Services
                         cancellationToken.ThrowIfCancellationRequested();
                         manifest.Campaigns.Add(await BuildCampaignExportAsync(c, includeChannels: true, trackIdsToInclude, cancellationToken));
                     }
-                    foreach (var scene in await _sceneDataService.GetExportableFreeScenesAsync())
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        manifest.FreeScenes.Add(new FreeSceneExport
-                        {
-                            Id = scene.Id,
-                            Title = scene.Title,
-                            Icon = scene.Icon,
-                            IsFavorite = scene.IsFavorite,
-                            SceneTracks = await BuildSceneTrackExportsAsync(scene.Id, trackIdsToInclude)
-                        });
-                    }
+                    manifest.FreeScenes = await BuildFreeSceneExportsAsync(
+                        await _sceneDataService.GetExportableFreeScenesAsync(), trackIdsToInclude, cancellationToken);
                     foreach (var t in (await _libraryDataService.GetAllItemsTypeAsync(typeof(Track))).OfType<Track>())
                         trackIdsToInclude.Add(t.Id);
 
                     manifest.Library = await BuildLibraryExportAsync();
+                    break;
+
+                case ExportLevel.FreeScenes:
+                    var freeScenes = (await _sceneDataService.GetExportableFreeScenesAsync())
+                        .Where(s => request.FreeSceneId is null || s.Id == request.FreeSceneId)
+                        .ToList();
+                    if (freeScenes.Count == 0)
+                        throw new InvalidOperationException(request.FreeSceneId is int freeSceneId
+                            ? $"Scène libre {freeSceneId} introuvable ou non exportable."
+                            : "Aucune scène libre à exporter.");
+                    manifest.FreeScenes = await BuildFreeSceneExportsAsync(freeScenes, trackIdsToInclude, cancellationToken);
                     break;
             }
 
@@ -205,6 +206,26 @@ namespace Resonance.Services
             }
 
             return campaignExport;
+        }
+
+        private async Task<List<FreeSceneExport>> BuildFreeSceneExportsAsync(List<Scene> scenes, HashSet<int> trackIdsToInclude, CancellationToken cancellationToken)
+        {
+            var freeSceneExports = new List<FreeSceneExport>();
+
+            foreach (var scene in scenes)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                freeSceneExports.Add(new FreeSceneExport
+                {
+                    Id = scene.Id,
+                    Title = scene.Title,
+                    Icon = scene.Icon,
+                    IsFavorite = scene.IsFavorite,
+                    SceneTracks = await BuildSceneTrackExportsAsync(scene.Id, trackIdsToInclude)
+                });
+            }
+
+            return freeSceneExports;
         }
 
         /// <summary>Les canaux d'une scène, de campagne ou libre ; ajoute leurs pistes à celles du pack.</summary>
@@ -412,7 +433,7 @@ namespace Resonance.Services
             if (manifest.FormatVersion != FormatVersion)
                 throw new InvalidDataException($"Version de format .dmpack non supportée : {manifest.FormatVersion}.");
 
-            if (manifest.ExportLevel is < 1 or > 4)
+            if (manifest.ExportLevel is < 1 or > 5)
                 throw new InvalidDataException("Niveau d'export invalide dans le manifeste.");
 
             foreach (var track in manifest.Tracks)

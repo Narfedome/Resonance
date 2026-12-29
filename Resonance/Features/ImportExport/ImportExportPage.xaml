@@ -77,6 +77,18 @@
                                 Padding="8,4"/>
                     </Grid>
 
+                    <Grid ColumnDefinitions="auto,*" IsVisible="{Binding RequiresFreeSceneSelection}">
+                        <Label Grid.Column="0" Text="{loc:Loc ImportExportFreeSceneLabel}" VerticalOptions="Center" FontSize="{OnIdiom Default=15, Desktop=13}" Margin="0,0,8,0"/>
+                        <Button Grid.Column="1"
+                                Text="{Binding SelectedFreeSceneLabel}"
+                                Command="{Binding SelectFreeSceneCommand}"
+                                BackgroundColor="Transparent"
+                                TextColor="{DynamicResource AppAccent}"
+                                LineBreakMode="TailTruncation"
+                                HorizontalOptions="End"
+                                Padding="8,4"/>
+                    </Grid>
+
                     <Button Text="{loc:Loc ImportExportExportButton}"
                             Command="{Binding ExportCommand}"
                             HorizontalOptions="{OnPlatform Default=Fill, WinUI=Center}"/>
