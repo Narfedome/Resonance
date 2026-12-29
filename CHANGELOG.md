@@ -2,6 +2,18 @@
 
 Ce fichier suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le dernier nombre d'une version compte les commits.
 
+## [1.4.472] - 2026-12-29
+
+### Ajouté
+
+- La sauvegarde complète contient les scènes libres, avec leur icône, leur étoile, leurs canaux et leur audio. L'import les recrée à la suite de celles qui existent.
+- Niveau d'export « Scènes libres », pour les partager toutes ou une seule.
+
+### Corrigé
+
+- Une nouvelle scène libre se place toujours en dernier.
+- Changer seulement l'icône de la scène libre par défaut ne change plus son nom enregistré.
+
 ## [1.3.414] - 2026-12-29
 
 ### Ajouté
