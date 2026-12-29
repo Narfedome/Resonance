@@ -36,7 +36,7 @@ jobs:
           echo "$s  $RUNNER_TEMP/$f" | "${somme[@]}" -c -
           mkdir -p "$RUNNER_TEMP/gitleaks"
           case "$f" in
-            *.zip) unzip -q -o "$RUNNER_TEMP/$f" -d "$RUNNER_TEMP/gitleaks" ;;
+            *.zip) "$SYSTEMROOT/System32/tar.exe" -xf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;; # le tar de Windows lit les zip, unzip manque sur l'image
             *) tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;;
           esac
           echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
