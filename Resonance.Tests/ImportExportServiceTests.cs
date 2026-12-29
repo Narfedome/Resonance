@@ -907,6 +907,67 @@ public class ImportExportServiceTests : IDisposable
         Assert.Empty(manifest.Tracks);
     }
 
+    /// <summary>Une campagne, les scènes libres « A » et « B » avec chacune sa piste, et une piste inutilisée. Rend l'id de « B ».</summary>
+    private async Task<int> AddCampaignAndFreeScenesAAndBAsync(ImportExportTestContext ctx)
+    {
+        await ctx.Scenes.SaveCampaignAsync(new Campaign { Title = "C" });
+        await AddTrackAsync(ctx, "Inutilisée");
+        var a = await ctx.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
+        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = a.Id, Track = await AddTrackAsync(ctx, "Piste de A") });
+        var b = await ctx.Scenes.CreateFreeSceneAsync("B", "swords", isFavorite: false);
+        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = b.Id, Track = await AddTrackAsync(ctx, "Piste de B") });
+        return b.Id;
+    }
+
+    [Fact]
+    public async Task ExportImport_AllFreeScenes_LeavesOutCampaignsAndUnusedTracks()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        await AddCampaignAndFreeScenesAAndBAsync(source);
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FreeScenes }, zipStream);
+
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        zipStream.Position = 0;
+        var result = await dest.Service.ImportAsync(zipStream);
+
+        Assert.Equal((2, 0, 2), (result.FreeScenesImported, result.CampaignsImported, result.TracksCopied));
+        Assert.Equal(new[] { "A", "B" }, await FreeSceneTitlesAsync(dest));
+    }
+
+    [Fact]
+    public async Task Export_OneFreeScene_ContainsOnlyItAndItsTracks()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        var sceneB = await AddCampaignAndFreeScenesAAndBAsync(source);
+
+        using var zipStream = new MemoryStream();
+        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FreeScenes, FreeSceneId = sceneB }, zipStream);
+
+        var manifest = await ReadManifestAsync(zipStream);
+        Assert.Equal("B", Assert.Single(manifest.FreeScenes).Title);
+        Assert.Equal("Piste de B", Assert.Single(manifest.Tracks).Title);
+        Assert.Empty(manifest.Campaigns);
+    }
+
+    [Fact]
+    public async Task Export_FreeScenes_WithNothingToExport_Throws()
+    {
+        await using var source = await ImportExportTestContext.CreateAsync();
+        Assert.Single(await source.Scenes.GetFreeScenesAsync());
+        using var zipStream = new MemoryStream();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => source.Service.ExportAsync(
+            new ExportRequest { Level = ExportLevel.FreeScenes }, zipStream));
+
+        await source.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => source.Service.ExportAsync(
+            new ExportRequest { Level = ExportLevel.FreeScenes, FreeSceneId = 999 }, zipStream));
+
+        Assert.Equal(0, zipStream.Length);
+    }
+
     [Fact]
     public async Task Import_PackFromBeforeSpellsWereRemoved_IgnoresSpellsAndTheirCategories()
     {
@@ -1071,7 +1132,7 @@ public class ImportExportServiceTests : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => dest.Service.ImportAsync(archive));
     }
 
-    public static TheoryData<string> InvalidManifests => new() { "level0", "level5", "shortHash", "entryOtherHash", "entryBadName" };
+    public static TheoryData<string> InvalidManifests => new() { "level0", "level6", "shortHash", "entryOtherHash", "entryBadName" };
 
     [Theory]
     [MemberData(nameof(InvalidManifests))]
@@ -1082,7 +1143,7 @@ public class ImportExportServiceTests : IDisposable
         var manifest = kind switch
         {
             "level0" => new ExportManifest { ExportLevel = 0 },
-            "level5" => new ExportManifest { ExportLevel = 5 },
+            "level6" => new ExportManifest { ExportLevel = 6 },
             "shortHash" => new ExportManifest { ExportLevel = 3, Tracks = { new TrackExport { Hash = "abc", FileEntry = $"tracks/{hash}.wav" } } },
             "entryOtherHash" => new ExportManifest { ExportLevel = 3, Tracks = { new TrackExport { Hash = hash, FileEntry = $"tracks/{other}.wav" } } },
             _ => new ExportManifest { ExportLevel = 3, Tracks = { new TrackExport { Hash = hash, FileEntry = $"audio/{hash}.wav" } } },
@@ -1096,7 +1157,7 @@ public class ImportExportServiceTests : IDisposable
 
     [Theory]
     [InlineData(1)]
-    [InlineData(4)]
+    [InlineData(5)]
     public async Task Import_AcceptsTheBoundaryExportLevels(int level)
     {
         using var archive = SignedArchive(new ExportManifest { ExportLevel = level, Campaigns = { new CampaignExport { Title = "C" } } });
@@ -1111,6 +1172,7 @@ public class ImportExportServiceTests : IDisposable
     [InlineData(ExportLevel.StructureOnly)]
     [InlineData(ExportLevel.AudioLibraryOnly)]
     [InlineData(ExportLevel.FullBackup)]
+    [InlineData(ExportLevel.FreeScenes)]
     public async Task Export_StopsWhenCancelled(ExportLevel level)
     {
         await using var source = await ImportExportTestContext.CreateAsync();
@@ -1118,6 +1180,7 @@ public class ImportExportServiceTests : IDisposable
         var campaign = new Campaign { Title = "C" };
         await source.Scenes.SaveCampaignAsync(campaign);
         await source.Scenes.SaveSessionAsync(new Session { CampaignId = campaign.Id, Title = "S" });
+        await source.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
 
         using var zipStream = new MemoryStream();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.Service.ExportAsync(

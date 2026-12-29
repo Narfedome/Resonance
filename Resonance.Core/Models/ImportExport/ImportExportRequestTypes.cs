@@ -13,19 +13,24 @@ namespace Resonance.Models.ImportExport
         /// <summary>Toute la bibliothèque audio, sans structure de campagne.</summary>
         AudioLibraryOnly = 3,
 
-        /// <summary>Backup complet : toutes les campagnes (avec canaux) + toute la bibliothèque.</summary>
-        FullBackup = 4
+        /// <summary>Backup complet : toutes les campagnes et toutes les scènes libres (avec canaux) + toute la bibliothèque.</summary>
+        FullBackup = 4,
+
+        /// <summary>Scènes libres, avec les canaux et les fichiers audio référencés.</summary>
+        FreeScenes = 5
     }
 
     /// <summary>
     /// <see cref="CampaignId"/> est requis pour <see cref="ExportLevel.StructureOnly"/> et
-    /// <see cref="ExportLevel.StructureWithChannels"/> ; ignoré pour les deux autres niveaux, qui ne
-    /// portent pas sur une seule campagne.
+    /// <see cref="ExportLevel.StructureWithChannels"/> ; ignoré pour les autres niveaux, qui ne
+    /// portent pas sur une seule campagne. <see cref="FreeSceneId"/> n'est lu que pour
+    /// <see cref="ExportLevel.FreeScenes"/> : la scène libre à exporter, ou <c>null</c> pour toutes.
     /// </summary>
     public class ExportRequest
     {
         public ExportLevel Level { get; set; }
         public int CampaignId { get; set; }
+        public int? FreeSceneId { get; set; }
     }
 
     public class ExportProgress
