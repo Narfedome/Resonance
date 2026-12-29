@@ -57,15 +57,15 @@
 - Produit : `Task<List<Scene>> GetExportableFreeScenesAsync()` dans `ISceneDataService` : les scènes libres, dans leur ordre, sans la scène par défaut intacte (`Title == FreeformDefaultTitle` et aucun canal). Ne crée aucune scène.
 - Produit : `CreateFreeSceneAsync(string title, string icon, bool isFavorite)`, signature inchangée, place la scène à la plus grande `Position` des scènes libres plus un, ou à 0 s'il n'y en a aucune.
 
-- [ ] **Étape 1 : écrire les tests** :
+- [x] **Étape 1 : écrire les tests** :
   - `CreateFreeScene_AfterDeletions_IsStillLast` : créer `A`, `B`, `C`, `D`, supprimer `A` et `B`, créer `E` ; `GetFreeScenesAsync` rend les titres `C, D, E`.
   - `GetExportableFreeScenes_SkipsTheUntouchedDefaultScene` : `GetFreeScenesAsync()` (crée la scène par défaut), puis créer `Taverne`, sans canal ; le résultat est `Taverne` seule.
   - `GetExportableFreeScenes_KeepsTheDefaultScene_OnceItHasAChannel` : même départ, avec un canal dans la scène par défaut ; le résultat a pour titres `SceneDataService.FreeformDefaultTitle, "Taverne"`.
   - `GetExportableFreeScenes_CreatesNothing` : base vierge ; résultat vide, et `GetScenesAsync(SceneDataService.OrphanSceneSessionId)` vide aussi.
-- [ ] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~FreeScene"` — attendu : échec de compilation, `GetExportableFreeScenesAsync` introuvable. Une fois la méthode écrite, `CreateFreeScene_AfterDeletions_IsStillLast` échoue encore avec `C, E, D`.
-- [ ] **Étape 3 : écrire `GetExportableFreeScenesAsync` et corriger la position dans `CreateFreeSceneAsync`.**
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~FreeScene"` — attendu : échec de compilation, `GetExportableFreeScenesAsync` introuvable. Une fois la méthode écrite, `CreateFreeScene_AfterDeletions_IsStillLast` échoue encore avec `C, E, D`.
+- [x] **Étape 3 : écrire `GetExportableFreeScenesAsync` et corriger la position dans `CreateFreeSceneAsync`.**
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 2 : la sauvegarde complète écrit les scènes libres
 

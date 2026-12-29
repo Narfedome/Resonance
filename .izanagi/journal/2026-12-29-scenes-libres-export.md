@@ -9,3 +9,7 @@
 - Tâche 1 : ses tests concordent avec le code demandé ; `Resonance.Core/Data/*` n'est pas touché.
 - Tâche 2 : ses tests lisent le manifeste seul, sans dépendre de l'import de la tâche 3.
 - Tâche 3 : ses tests concordent avec le code demandé ; le bilan affiché n'a pas de test (couche MAUI).
+
+## Tranche 1
+
+- Tâche 1 : terminée (commits 5990f02..9451ca0, revue nette)
