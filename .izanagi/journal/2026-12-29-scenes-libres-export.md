@@ -30,3 +30,6 @@ Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
 
 ## Tranche 2
 
+- Tâche 4 : mineur : `Export_OneFreeScene_ContainsOnlyItAndItsTracks` ne contrôle pas que `Library` est absente du manifeste (Nit)
+- Tâche 4 : terminée (commits 1b82980..198a2fd, 1 constat noté)
+- Décision : la tâche 5 corrige aussi `TourImportBody`, parce que l'import ajoute désormais des scènes libres et que ce texte ne cite que les campagnes. Si c'est faux : un texte à remettre.

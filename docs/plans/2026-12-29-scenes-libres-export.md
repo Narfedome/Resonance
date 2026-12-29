@@ -140,17 +140,17 @@
 - Produit : `ExportLevel.FreeScenes = 5` et `public int? FreeSceneId { get; set; }` dans `ExportRequest` (`null` : toutes ; lu à ce seul niveau).
 - Produit : `ExportAsync` lève `InvalidOperationException` à ce niveau quand il n'y a aucune scène à exporter ou que `FreeSceneId` n'est pas exportable.
 
-- [ ] **Étape 1 : écrire les tests** :
+- [x] **Étape 1 : écrire les tests** :
   - `ExportImport_AllFreeScenes_LeavesOutCampaignsAndUnusedTracks` : une campagne, deux scènes libres `A` et `B` avec chacune sa piste, une piste inutilisée ; après import : `FreeScenesImported == 2`, `CampaignsImported == 0`, `TracksCopied == 2`.
   - `Export_OneFreeScene_ContainsOnlyItAndItsTracks` : même source, `FreeSceneId` de `B` ; le manifeste n'a que la scène `B` et sa piste.
   - `Export_FreeScenes_WithNothingToExport_Throws` : base avec la seule scène par défaut intacte, puis `FreeSceneId = 999` avec une scène `A` ; `InvalidOperationException` dans les deux cas.
   - `Import_RejectsAnInconsistentManifest` : le cas `level5` devient `level6` (`ExportLevel = 6`).
   - `Import_AcceptsTheBoundaryExportLevels` : la borne `4` devient `5`.
   - `Export_StopsWhenCancelled` : ajouter `[InlineData(ExportLevel.FreeScenes)]` et une scène libre `A` à la source du test.
-- [ ] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `ExportLevel.FreeScenes` introuvable.
-- [ ] **Étape 3 : écrire le niveau dans `ExportAsync`** et accepter 1 à 5 dans `ValidateManifest`.
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `ExportLevel.FreeScenes` introuvable.
+- [x] **Étape 3 : écrire le niveau dans `ExportAsync`** et accepter 1 à 5 dans `ValidateManifest`.
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 5 : l'écran d'export
 
