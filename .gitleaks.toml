@@ -10,3 +10,14 @@
 
 [extend]
 useDefault = true
+
+# Clé HMAC des packs .dmpack. Elle repère un pack abîmé ou retouché et ne donne accès à rien.
+# Elle est livrée dans l'appli, donc publique, et la changer ferait refuser les packs déjà exportés.
+# L'exception ne vaut que pour cette variable de ce fichier.
+[[allowlists]]
+description = "clé de signature des packs .dmpack, livrée dans l'appli"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^Deploy/SamplePack/Build-SamplePack\.ps1$''']
+regexTarget = "line"
+regexes = ['''^\s*\$SignatureKeyHex = "''']
