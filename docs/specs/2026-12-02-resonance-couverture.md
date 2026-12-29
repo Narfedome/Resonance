@@ -109,7 +109,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | IOX-11 | `ImportExportServiceTests.ExportImport_AudioLibraryOnly_RegistersCustomTrackCategory` |
 | IOX-12 | `ImportExportServiceTests.Import_PackFromBeforeSpellsWereRemoved_IgnoresSpellsAndTheirCategories` |
 | IOX-13 | `ImportExportServiceTests.Import_ReportsExtractionThenVerificationProgress_AndMeasuresDurations`, `ImportExportServiceTests.Import_CountsAHashMismatchAsSuch`, `ImportExportServiceTests.Import_CountsAMissingAudioEntry_AndKeepsTheRest`, `ImportExportServiceTests.Import_RejectsAFileThatIsNotAudio_AndDeletesIt`, `ImportExportServiceTests.Import_CleansUpCopiedFile_WhenPersistingTrackFails`, `ImportExportServiceTests.ExportImport_FullBackup_RestoresFreeScenes`, `ImportExportServiceTests.Import_PackFromBeforeFreeScenes_StillWorks` (en partie : l'affichage du bilan, dont la ligne des scènes libres montrée seulement s'il y en a, et la durée de vérification ne sont pas observés) |
-| IOX-14 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` (en partie : le rafraîchissement des listes et l'absence de bilan ne sont pas observés) |
+| IOX-14 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign`, `ImportExportServiceTests.Import_CancelledWhileCreatingFreeScenes_KeepsTheFirstOne` (en partie : le rafraîchissement des listes et l'absence de bilan ne sont pas observés) |
 | IOX-15 | `SamplePackTests.Import_SamplePack_CreatesOneCampaignWithPlayableScenes` (en partie : l'anglais par défaut et les propositions à l'accueil et dans les Réglages ne sont pas observés) |
 | IOX-16 | spec seule |
 | IOX-17 | `DataServiceTests.GetExportableFreeScenes_SkipsTheUntouchedDefaultScene`, `DataServiceTests.GetExportableFreeScenes_KeepsTheDefaultScene_OnceItHasAChannel`, `ImportExportServiceTests.FullBackup_LeavesOutTheUntouchedDefaultScene` (en partie : l'export de la scène par défaut renommée mais vide n'est pas observé) |
@@ -178,7 +178,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | ECA-01 | retirée |
 | ECA-02 | spec seule |
 | ECA-03 | `SamplePackTests.Import_BothSamplePacks_SharesTracks_ButDuplicatesCampaign` (en partie : le second import est celui du pack de l'autre langue ; le rechargement du même pack et l'avertissement ne sont pas observés) |
-| ECA-04 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` |
+| ECA-04 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign`, `ImportExportServiceTests.Import_CancelledWhileCreatingFreeScenes_KeepsTheFirstOne` |
 | ECA-05 | spec seule |
 
 **Bilan :** 19 règles couvertes entièrement, 32 en partie, 81 spec seule, 1 retirée, 1 à couvrir par le jalon « export des scènes libres », sur 134.

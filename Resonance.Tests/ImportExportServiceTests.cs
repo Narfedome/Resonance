@@ -77,8 +77,8 @@ public class TrackSaveFailingLibraryDataService : ILibraryDataService
 }
 
 /// <summary>
-/// Délègue tout à un vrai ISceneDataService mais annule le jeton juste après le premier
-/// SaveCampaignAsync terminé : simule l'utilisateur qui annule pendant la création des campagnes.
+/// Délègue tout à un vrai ISceneDataService mais annule le jeton juste après la première campagne ou
+/// scène libre créée : simule l'utilisateur qui annule pendant la création des campagnes ou des scènes libres.
 /// </summary>
 public class CancellingSceneDataService : ISceneDataService
 {
@@ -97,6 +97,13 @@ public class CancellingSceneDataService : ISceneDataService
         _cancellation.Cancel();
     }
 
+    public async Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite)
+    {
+        var scene = await _inner.CreateFreeSceneAsync(title, icon, isFavorite);
+        _cancellation.Cancel();
+        return scene;
+    }
+
     public Task<List<Campaign>> GetCampaignsAsync() => _inner.GetCampaignsAsync();
     public Task DeleteCampaignAsync(Campaign campaign) => _inner.DeleteCampaignAsync(campaign);
     public Task ReorderCampaignsAsync(List<int> orderedCampaignIds) => _inner.ReorderCampaignsAsync(orderedCampaignIds);
@@ -111,7 +118,6 @@ public class CancellingSceneDataService : ISceneDataService
     public Task<Scene> GetOrCreateOrphanSceneAsync() => _inner.GetOrCreateOrphanSceneAsync();
     public Task<List<Scene>> GetFreeScenesAsync() => _inner.GetFreeScenesAsync();
     public Task<List<Scene>> GetExportableFreeScenesAsync() => _inner.GetExportableFreeScenesAsync();
-    public Task<Scene> CreateFreeSceneAsync(string title, string icon, bool isFavorite) => _inner.CreateFreeSceneAsync(title, icon, isFavorite);
     public Task<(int Loops, int OneShots)> GetSceneTrackKindCountsAsync(int sceneId) => _inner.GetSceneTrackKindCountsAsync(sceneId);
     public Task<List<SceneTrack>> GetSceneTracksAsync(int sceneId) => _inner.GetSceneTracksAsync(sceneId);
     public Task SaveSceneTrackAsync(SceneTrack sceneTrack) => _inner.SaveSceneTrackAsync(sceneTrack);
@@ -816,6 +822,19 @@ public class ImportExportServiceTests : IDisposable
         await dest.Service.ImportAsync(archive);
 
         Assert.Equal(new[] { "A", "B", "A", "B" }, await FreeSceneTitlesAsync(dest));
+    }
+
+    [Fact]
+    public async Task Import_CancelledWhileCreatingFreeScenes_KeepsTheFirstOne()
+    {
+        await using var dest = await ImportExportTestContext.CreateAsync();
+        using var cancellation = new CancellationTokenSource();
+        var service = new ImportExportService(new CancellingSceneDataService(dest.Scenes, cancellation), dest.Library, dest.Store);
+        using var archive = ArchiveWithFreeScenesAAndB();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(archive, cancellationToken: cancellation.Token));
+
+        Assert.Equal(new[] { "A" }, await FreeSceneTitlesAsync(dest));
     }
 
     [Fact]
