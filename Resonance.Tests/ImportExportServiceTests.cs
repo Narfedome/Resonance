@@ -737,14 +737,15 @@ public class ImportExportServiceTests : IDisposable
     {
         await using var source = await ImportExportTestContext.CreateAsync();
         var track = await AddTavernFreeSceneAsync(source);
+        await source.Scenes.CreateFreeSceneAsync("Forêt", "tavern", isFavorite: false);
 
         using var zipStream = new MemoryStream();
         await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FullBackup }, zipStream);
 
         var manifest = await ReadManifestAsync(zipStream);
         Assert.Equal(1, manifest.FormatVersion);
-        var freeScene = Assert.Single(manifest.FreeScenes);
-        Assert.Equal("Taverne", freeScene.Title);
+        Assert.Equal(new[] { "Taverne", "Forêt" }, manifest.FreeScenes.Select(s => s.Title));
+        var freeScene = manifest.FreeScenes[0];
         Assert.Equal("tavern", freeScene.Icon);
         Assert.True(freeScene.IsFavorite);
         var channel = Assert.Single(freeScene.SceneTracks);
@@ -888,23 +889,39 @@ public class ImportExportServiceTests : IDisposable
         Assert.Empty((await ReadManifestAsync(zipStream)).FreeScenes);
     }
 
-    [Fact]
-    public async Task StructureWithChannels_DoesNotContainFreeScenes()
+    [Theory]
+    [InlineData(ExportLevel.StructureOnly, new[] { "C" }, new string[0], new string[0])]
+    [InlineData(ExportLevel.StructureWithChannels, new[] { "C" }, new[] { "Pluie" }, new[] { "Pluie" })]
+    [InlineData(ExportLevel.AudioLibraryOnly, new string[0], new string[0], new[] { "Pluie", "Brouhaha", "Inutilisée" })]
+    public async Task OtherLevels_DoNotContainFreeScenes(ExportLevel level, string[] campaigns, string[] channels, string[] tracks)
     {
         await using var source = await ImportExportTestContext.CreateAsync();
         var campaign = new Campaign { Title = "C" };
         await source.Scenes.SaveCampaignAsync(campaign);
+        await source.Scenes.SaveCampaignAsync(new Campaign { Title = "Autre campagne" });
+        var session = new Session { CampaignId = campaign.Id, Title = "Chapitre 1" };
+        await source.Scenes.SaveSessionAsync(session);
+        var scene = new Scene { SessionId = session.Id, Title = "Forêt" };
+        await source.Scenes.SaveSceneAsync(scene);
+        var campaignTrack = await AddTrackAsync(source, "Pluie");
+        await source.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = scene.Id, Track = campaignTrack });
         var freeSceneTrack = await AddTrackAsync(source, "Brouhaha");
         var freeScene = await source.Scenes.CreateFreeSceneAsync("Taverne", "tavern", isFavorite: false);
         await source.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = freeScene.Id, Track = freeSceneTrack });
+        var unusedTrack = await AddTrackAsync(source, "Inutilisée");
+        var titlesById = new[] { campaignTrack, freeSceneTrack, unusedTrack }.ToDictionary(t => t.Id, t => t.Title);
 
         using var zipStream = new MemoryStream();
-        await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.StructureWithChannels, CampaignId = campaign.Id }, zipStream);
+        await source.Service.ExportAsync(new ExportRequest { Level = level, CampaignId = campaign.Id }, zipStream);
 
         var manifest = await ReadManifestAsync(zipStream);
-        Assert.Equal("C", Assert.Single(manifest.Campaigns).Title);
         Assert.Empty(manifest.FreeScenes);
-        Assert.Empty(manifest.Tracks);
+        Assert.Equal(campaigns, manifest.Campaigns.Select(c => c.Title));
+        Assert.Equal(channels, manifest.Campaigns.SelectMany(c => c.Sessions).SelectMany(s => s.Scenes)
+            .SelectMany(s => s.SceneTracks).Select(t => titlesById[t.TrackId]));
+        Assert.Equal(tracks, manifest.Tracks.Select(t => t.Title));
+        using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
+        Assert.Equal(tracks.Length, zip.Entries.Count(e => e.FullName.StartsWith("tracks/")));
     }
 
     /// <summary>Une campagne, les scènes libres « A » et « B » avec chacune sa piste, et une piste inutilisée. Rend l'id de « B ».</summary>
@@ -934,6 +951,8 @@ public class ImportExportServiceTests : IDisposable
 
         Assert.Equal((2, 0, 2), (result.FreeScenesImported, result.CampaignsImported, result.TracksCopied));
         Assert.Equal(new[] { "A", "B" }, await FreeSceneTitlesAsync(dest));
+        foreach (var scene in await dest.Scenes.GetScenesAsync(SceneDataService.OrphanSceneSessionId))
+            Assert.Equal($"Piste de {scene.Title}", Assert.Single(await dest.Scenes.GetSceneTracksAsync(scene.Id)).Track.Title);
     }
 
     [Fact]
