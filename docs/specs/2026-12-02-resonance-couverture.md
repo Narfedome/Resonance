@@ -10,7 +10,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | MIX-02 | spec seule |
 | MIX-03 | spec seule |
 | MIX-04 | spec seule |
-| MIX-05 | `SceneNavigatorTests.Next_InsideTheChapter_GoesToTheNextScene`, `SceneNavigatorTests.Previous_InsideTheChapter_GoesToThePreviousScene`, `SceneNavigatorTests.Next_OnTheLastScene_GoesToTheFirstSceneOfTheNextChapter`, `SceneNavigatorTests.Previous_OnTheFirstScene_GoesToTheLastSceneOfThePreviousChapter`, `SceneNavigatorTests.Next_WhenTheNextChapterIsEmpty_GoesNowhere`, `SceneNavigatorTests.Previous_WithoutAPreviousChapter_GoesNowhere`, `SceneNavigatorTests.EmptyChapter_FallsThroughToTheNeighbourChapter`, `SceneNavigatorTests.NoSelectedScene_NextGoesToTheFirstScene_PreviousToThePreviousChapter` (en partie : le passage du mixeur au chapitre voisin et le choix de sa première ou dernière scène ne sont pas observés) |
+| MIX-05 | `SceneNavigatorTests.Next_InsideTheChapter_GoesToTheNextScene`, `SceneNavigatorTests.Previous_InsideTheChapter_GoesToThePreviousScene`, `SceneNavigatorTests.Next_OnTheLastScene_GoesToTheFirstSceneOfTheNextChapter`, `SceneNavigatorTests.Previous_OnTheFirstScene_GoesToTheLastSceneOfThePreviousChapter`, `SceneNavigatorTests.Next_WhenTheNextChapterIsEmpty_GoesNowhere`, `SceneNavigatorTests.Previous_WithoutAPreviousChapter_GoesNowhere`, `SceneNavigatorTests.EmptyChapter_FallsThroughToTheNeighbourChapter`, `SceneNavigatorTests.NoSelectedScene_NextGoesToTheFirstScene_PreviousToThePreviousChapter` (en partie : le passage du mixeur au chapitre voisin et le choix de sa première ou dernière scène ne sont pas observés, ni l'aspect grisé de la flèche) |
 | MIX-06 | spec seule |
 | MIX-07 | spec seule |
 | MIX-08 | spec seule |
@@ -19,7 +19,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | MIX-11 | `ChannelStripViewModelTests.OneShot_RestartsFromTheBeginningOnEveryTap_WithoutPausing`, `ChannelStripViewModelTests.OneShot_NeverLoops_AndLoopingComesBackWhenItIsTurnedOff`, `DataServiceTests.GetSceneTrackKindCounts_SplitsLoopsAndOneShots` (en partie : la répartition entre les tranches et les pads n'est pas observée) |
 | MIX-12 | spec seule |
 | MIX-13 | spec seule |
-| MIX-14 | `ChannelRulesTests.ChannelRules_CanReorder_OnlyWithinAFamily` |
+| MIX-14 | `ChannelRulesTests.ChannelRules_CanReorder_OnlyWithinAFamily`, `DataServiceTests.ReorderSceneTracks_ChangesLoadOrder` |
 | MIX-15 | spec seule |
 | MIX-16 | spec seule |
 | MIX-17 | `DataServiceTests.UpdateSceneTrack_PersistsEverySetting` |
@@ -53,7 +53,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | CAM-07 | spec seule |
 | CAM-08 | spec seule |
 | CAM-09 | `DataServiceTests.DeleteScene_CascadesToSceneTracks`, `DataServiceTests.DeleteSession_CascadesToScenesAndSceneTracks`, `DataServiceTests.DeleteCampaign_CascadesToSessionsScenesAndSceneTracks_WithoutTouchingOthers`, `DataServiceTests.DeleteCampaign_SessionAndScene_RemoveTheItemItself` (en partie : la confirmation n'est pas observée) |
-| CAM-10 | `CampaignRulesTests.CanReorder_OnlyBetweenSiblings` (en partie : l'absence de message n'est pas observée) |
+| CAM-10 | `CampaignRulesTests.CanReorder_OnlyBetweenSiblings`, `DataServiceTests.ReorderScenes_AssignsPositionsInGivenOrder_AndSkipsUnknownIds` (en partie : l'enregistrement de l'ordre n'est observé que pour les scènes, et l'absence de message n'est pas observée) |
 | CAM-11 | spec seule |
 | CAM-12 | spec seule |
 | CAM-13 | spec seule |
@@ -82,11 +82,11 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | BIB-17 | spec seule |
 | BIB-18 | spec seule |
 | BIB-19 | `LibraryMultiSelectionTests.CheckingItem_UpdatesSelectedCountAndSelectedIds`, `LibraryMultiSelectionTests.UncheckingItem_RemovesFromSelection` (en partie : l'entrée en mode sélection n'est pas observée) |
-| BIB-20 | `LibraryMultiSelectionTests.Track_SyncsInitialIsSelected_FromPriorSelection`, `LibraryMultiSelectionTests.SelectIds_MarksOnlyLoadedMatchingItemsAsSelected`, `LibraryMultiSelectionTests.ContainsAll_TrueOnlyWhenEveryIdIsSelected`, `LibraryMultiSelectionTests.DeselectAll_ClearsSelectionAndUnchecksLoadedItems`, `DataServiceTests.GetItemIds_FiltersTracksByCategory` |
+| BIB-20 | `LibraryMultiSelectionTests.Track_SyncsInitialIsSelected_FromPriorSelection`, `LibraryMultiSelectionTests.SelectIds_MarksOnlyLoadedMatchingItemsAsSelected`, `LibraryMultiSelectionTests.ContainsAll_TrueOnlyWhenEveryIdIsSelected`, `LibraryMultiSelectionTests.DeselectAll_ClearsSelectionAndUnchecksLoadedItems`, `DataServiceTests.GetItemIds_FiltersTracksByCategory` (en partie : la bascule du second appui n'est pas observée, seulement les opérations qu'elle emploie) |
 | BIB-21 | `LibraryMultiSelectionTests.Clear_ResetsCountButDoesNotUncheckLoadedItems` (en partie : seul `Clear` est observé, ni son déclenchement par le filtre ou la recherche, ni la sortie par la croix) |
 | BIB-22 | spec seule |
 | BIB-23 | `DataServiceTests.DeleteItems_RemovesTracks_AndTheirSceneLinks`, `DataServiceTests.DeleteLibraryItem_Track_RemovesItsSceneLinks_ButNotOtherTracksLinks`, `DataServiceTests.DeleteItems_RemovesTheSceneLinksOfDeletedTracks_FromTheDatabase`, `DataServiceTests.GetSceneTracks_SkipsTracksDeletedFromLibrary` (en partie : le retrait du mixeur n'est pas observé) |
-| BIB-24 | `DataServiceTests.GetAllReferencedFilePaths_KeepsSharedFile_ButDropsPathOnlyUsedByDeletedTrack`, `DataServiceTests.GetAllReferencedFilePaths_IncludesTrackFilePathsAndImagePaths` |
+| BIB-24 | `DataServiceTests.GetAllReferencedFilePaths_KeepsSharedFile_ButDropsPathOnlyUsedByDeletedTrack`, `DataServiceTests.GetAllReferencedFilePaths_IncludesTrackFilePathsAndImagePaths` (en partie : seule la liste des chemins encore utilisés est observée, pas l'effacement du disque) |
 | BIB-25 | `DataServiceTests.EnsureCategory_IsIdempotent`, `DataServiceTests.EnsureCategory_WithBlankName_CreatesNothing`, `DataServiceTests.RenameCategory_ToNewName_RenamesInPlace_AndRetagsOnlyItsTracks`, `DataServiceTests.RenameCategory_UnknownName_ChangesNothing`, `DataServiceTests.DeleteCategory_DetachesTracks_WithoutDeletingThem` |
 | BIB-26 | spec seule |
 | BIB-27 | `DataServiceTests.RenameCategory_RetagsTracks_AndMergesIntoExistingTarget` |
@@ -96,12 +96,12 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 
 | Règle | Tests |
 |---|---|
-| IOX-01 | `ImportExportServiceTests.Export_ComputesTheHashOfTracksSavedWithoutOne`, `ImportExportServiceTests.Import_RejectsManifestTamperedAfterSigning` |
-| IOX-02 | `ImportExportServiceTests.ExportImport_StructureOnly_RecreatesHierarchy_WithoutTouchingAudio`, `ImportExportServiceTests.ExportImport_StructureWithChannels_SameLibrary_ReusesExistingTrackByHash`, `ImportExportServiceTests.ExportImport_AudioLibraryOnly_ImportsAllTracks_WithoutCampaigns`, `ImportExportServiceTests.ExportImport_FullBackup_IncludesAllCampaignsAndLibrary`, `ImportExportServiceTests.FullBackup_KeepsChannels_AndUnusedTracks`, `ImportExportServiceTests.Import_AcceptsTheBoundaryExportLevels` |
+| IOX-01 | `ImportExportServiceTests.Export_ComputesTheHashOfTracksSavedWithoutOne`, `ImportExportServiceTests.Import_RejectsManifestTamperedAfterSigning`, `ImportExportServiceTests.ExportImport_StructureWithChannels_DifferentLibrary_CopiesFile_AndDedupsOnReimport` |
+| IOX-02 | `ImportExportServiceTests.ExportImport_StructureOnly_RecreatesHierarchy_WithoutTouchingAudio`, `ImportExportServiceTests.ExportImport_StructureWithChannels_SameLibrary_ReusesExistingTrackByHash`, `ImportExportServiceTests.ExportImport_StructureWithChannels_DifferentLibrary_CopiesFile_AndDedupsOnReimport`, `ImportExportServiceTests.ExportImport_AudioLibraryOnly_ImportsAllTracks_WithoutCampaigns`, `ImportExportServiceTests.ExportImport_FullBackup_IncludesAllCampaignsAndLibrary`, `ImportExportServiceTests.FullBackup_KeepsChannels_AndUnusedTracks`, `ImportExportServiceTests.Import_AcceptsTheBoundaryExportLevels` (en partie : l'absence des canaux et de l'audio en structure seule, celle des pistes inutilisées en structure avec canaux et celle des campagnes en bibliothèque seule ne sont pas observées, car les sources des tests n'en contiennent pas) |
 | IOX-03 | spec seule |
 | IOX-04 | spec seule |
-| IOX-05 | `ImportExportServiceTests.Export_ReportsProgressPerTrack`, `ImportExportServiceTests.Export_StopsWhenCancelled` |
-| IOX-06 | `ImportExportServiceTests.Export_SkipsTracksWhoseFileIsGone_AndImportDropsTheirChannels` |
+| IOX-05 | `ImportExportServiceTests.Export_ReportsProgressPerTrack`, `ImportExportServiceTests.Export_StopsWhenCancelled` (en partie : le choix de l'emplacement n'est pas observé) |
+| IOX-06 | `ImportExportServiceTests.Export_SkipsTracksWhoseFileIsGone_AndImportDropsTheirChannels` (en partie : l'absence de message n'est pas observée) |
 | IOX-07 | `ImportExportServiceTests.Import_RejectsEntryWithPathOutsideExpectedLayout`, `ImportExportServiceTests.Import_RejectsAnUnexpectedEntry_EvenInAValidlySignedArchive`, `ImportExportServiceTests.Import_RejectsEntryExceedingSizeCap`, `ImportExportServiceTests.Import_RejectsManifestTamperedAfterSigning`, `ImportExportServiceTests.Import_RejectsManifestWithUnsupportedFormatVersion`, `ImportExportServiceTests.Import_RejectsAnInconsistentManifest` (en partie : le plafond total de 20 Go, la signature absente et le message ne sont pas observés) |
 | IOX-08 | `ImportExportServiceTests.ExportImport_StructureOnly_RecreatesHierarchy_WithoutTouchingAudio`, `ImportExportServiceTests.ExportImport_StructureWithChannels_DifferentLibrary_CopiesFile_AndDedupsOnReimport`, `SamplePackTests.Import_BothSamplePacks_SharesTracks_ButDuplicatesCampaign` |
 | IOX-09 | `ImportExportServiceTests.ExportImport_StructureWithChannels_SameLibrary_ReusesExistingTrackByHash`, `ImportExportServiceTests.ExportImport_StructureWithChannels_DifferentLibrary_CopiesFile_AndDedupsOnReimport`, `SamplePackTests.Import_BothSamplePacks_SharesTracks_ButDuplicatesCampaign` |
@@ -172,8 +172,8 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 |---|---|
 | ECA-01 | spec seule |
 | ECA-02 | spec seule |
-| ECA-03 | `SamplePackTests.Import_BothSamplePacks_SharesTracks_ButDuplicatesCampaign` |
+| ECA-03 | `SamplePackTests.Import_BothSamplePacks_SharesTracks_ButDuplicatesCampaign` (en partie : le second import est celui du pack de l'autre langue ; le rechargement du même pack et l'avertissement ne sont pas observés) |
 | ECA-04 | `ImportExportServiceTests.Import_CancelledWhileCreatingCampaigns_KeepsTracksAndTheFirstCampaign` |
 | ECA-05 | spec seule |
 
-**Bilan :** 23 règles couvertes entièrement, 25 en partie, 81 spec seule, sur 129.
+**Bilan :** 17 règles couvertes entièrement, 31 en partie, 81 spec seule, sur 129.
