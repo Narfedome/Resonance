@@ -39,3 +39,4 @@ Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
 - Revue tranche 2 : écarté : l'export s'arrête sans message quand la scène choisie n'est plus exportable. Raison : la liste se recharge à chaque arrivée sur l'écran, le cas est donc très rare, et le libellé revenu à « Toutes » montre le changement.
 - Classe déjà signalée en tranche 1 : couverture annoncée plus large que ce que les tests observent (IOX-02 deux fois). À traiter à la rétrospective.
 - Revue tranche 2, tour 2 : aucun constat (Standards, Spec). Revue convergée en 2 tours, niveau normal.
+- Revue tranche 2 : Jugement tranché par l'utilisateur : `TourExportCampaignTitle` devient « Campagne ou scènes libres » / “Campaign or free scenes”.
