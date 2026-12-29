@@ -1,2 +1,4 @@
 journal/*/
 refusals.log
+audit/
+cache/
