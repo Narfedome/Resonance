@@ -17,3 +17,5 @@
 - Tâche 2 : terminée (commits 038fcf4..6336613, 1 constat noté)
 - Tâche 3 : tour de correction 1/3 (1 traité, 0 ouvert : test d'annulation pendant la création des scènes libres, commits d8fe1eb..3c119ce)
 - Tâche 3 : terminée (commits e88dba6..3c119ce, revue nette)
+- Revue tranche 1, tour 1 (niveau eleve) : Standards 1 Important (annexe, ligne IOX-02, corrigé en 44d0b15), Spec 1 Jugement, Sécurité rien.
+- Revue tranche 1 : écarté : test dédié au contrôle d'annulation par scène libre à l'export. Raison : sans ce contrôle l'export annulé lève quand même l'exception, un peu plus tard ; la tâche 4 étend `Export_StopsWhenCancelled` au niveau « Scènes libres ».
