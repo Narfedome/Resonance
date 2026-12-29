@@ -38,3 +38,4 @@ Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
 - Revue tranche 2, tour 1 (niveau normal) : Standards 1 Important (aucun test n'observe les canaux au niveau « Scènes libres », alors que l'annexe l'annonce ; corrigé en dffb239), 1 Nit (`Library`, corrigé en dffb239), 1 Jugement (titre `TourExportCampaignTitle`, posé à l'utilisateur) ; Spec 0 Important, 2 Jugements (le même titre, et l'arrêt sans message ci-dessous).
 - Revue tranche 2 : écarté : l'export s'arrête sans message quand la scène choisie n'est plus exportable. Raison : la liste se recharge à chaque arrivée sur l'écran, le cas est donc très rare, et le libellé revenu à « Toutes » montre le changement.
 - Classe déjà signalée en tranche 1 : couverture annoncée plus large que ce que les tests observent (IOX-02 deux fois). À traiter à la rétrospective.
+- Revue tranche 2, tour 2 : aucun constat (Standards, Spec). Revue convergée en 2 tours, niveau normal.
