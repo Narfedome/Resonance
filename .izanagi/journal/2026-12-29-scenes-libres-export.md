@@ -35,3 +35,6 @@ Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
 - Décision : la tâche 5 corrige aussi `TourImportBody`, parce que l'import ajoute désormais des scènes libres et que ce texte ne cite que les campagnes. Si c'est faux : un texte à remettre.
 - Tâche 5 : mineur : la bulle de visite `TourExportCampaignTitle` (« Quelle campagne ») garde son titre alors que son corps parle aussi des scènes libres (Jugement)
 - Tâche 5 : terminée (commits 797079b..956d044, 1 constat noté)
+- Revue tranche 2, tour 1 (niveau normal) : Standards 1 Important (aucun test n'observe les canaux au niveau « Scènes libres », alors que l'annexe l'annonce ; corrigé en dffb239), 1 Nit (`Library`, corrigé en dffb239), 1 Jugement (titre `TourExportCampaignTitle`, posé à l'utilisateur) ; Spec 0 Important, 2 Jugements (le même titre, et l'arrêt sans message ci-dessous).
+- Revue tranche 2 : écarté : l'export s'arrête sans message quand la scène choisie n'est plus exportable. Raison : la liste se recharge à chaque arrivée sur l'écran, le cas est donc très rare, et le libellé revenu à « Toutes » montre le changement.
+- Classe déjà signalée en tranche 1 : couverture annoncée plus large que ce que les tests observent (IOX-02 deux fois). À traiter à la rétrospective.
