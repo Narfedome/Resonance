@@ -893,7 +893,7 @@ public class ImportExportServiceTests : IDisposable
     [InlineData(ExportLevel.StructureOnly, new[] { "C" }, new string[0], new string[0])]
     [InlineData(ExportLevel.StructureWithChannels, new[] { "C" }, new[] { "Pluie" }, new[] { "Pluie" })]
     [InlineData(ExportLevel.AudioLibraryOnly, new string[0], new string[0], new[] { "Pluie", "Brouhaha", "Inutilisée" })]
-    public async Task OtherLevels_DoNotContainFreeScenes(ExportLevel level, string[] campaigns, string[] channels, string[] tracks)
+    public async Task OtherLevels_ContainOnlyTheirOwnContent(ExportLevel level, string[] campaigns, string[] channels, string[] tracks)
     {
         await using var source = await ImportExportTestContext.CreateAsync();
         var campaign = new Campaign { Title = "C" };

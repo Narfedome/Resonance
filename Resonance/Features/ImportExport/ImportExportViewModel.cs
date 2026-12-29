@@ -353,7 +353,7 @@ namespace Resonance.Features.ImportExport
             catch (OperationCanceledException)
             {
                 // Pas de rollback : une campagne, scène libre ou piste déjà insérée avant l'annulation reste en base
-                // (comportement déjà documenté pour toute interruption d'import, cf. ImportCampaignAsync
+                // (comportement déjà documenté pour toute interruption d'import, cf. ImportCampaignStructureAsync
                 // côté service) - on rafraîchit donc les listes plutôt que de les laisser figées, mais
                 // sans le résumé final puisque ImportAsync n'a pas eu l'occasion de le retourner.
                 PackImportService.NotifyListsChanged();
