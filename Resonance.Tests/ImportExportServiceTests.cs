@@ -915,7 +915,7 @@ public class ImportExportServiceTests : IDisposable
         var a = await ctx.Scenes.CreateFreeSceneAsync("A", "tavern", isFavorite: false);
         await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = a.Id, Track = await AddTrackAsync(ctx, "Piste de A") });
         var b = await ctx.Scenes.CreateFreeSceneAsync("B", "swords", isFavorite: false);
-        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = b.Id, Track = await AddTrackAsync(ctx, "Piste de B") });
+        await ctx.Scenes.SaveSceneTrackAsync(new SceneTrack { SceneId = b.Id, Track = await AddTrackAsync(ctx, "Piste de B"), Volume = 0.4 });
         return b.Id;
     }
 
@@ -946,9 +946,14 @@ public class ImportExportServiceTests : IDisposable
         await source.Service.ExportAsync(new ExportRequest { Level = ExportLevel.FreeScenes, FreeSceneId = sceneB }, zipStream);
 
         var manifest = await ReadManifestAsync(zipStream);
-        Assert.Equal("B", Assert.Single(manifest.FreeScenes).Title);
-        Assert.Equal("Piste de B", Assert.Single(manifest.Tracks).Title);
+        var scene = Assert.Single(manifest.FreeScenes);
+        Assert.Equal("B", scene.Title);
+        var track = Assert.Single(manifest.Tracks);
+        Assert.Equal("Piste de B", track.Title);
+        var channel = Assert.Single(scene.SceneTracks);
+        Assert.Equal((track.Id, 0.4), (channel.TrackId, channel.Volume));
         Assert.Empty(manifest.Campaigns);
+        Assert.Null(manifest.Library);
     }
 
     [Fact]
