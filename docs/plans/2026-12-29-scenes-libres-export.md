@@ -80,14 +80,14 @@
 - Consomme : `ISceneDataService.GetExportableFreeScenesAsync()` (tâche 1).
 - Produit : `public class FreeSceneExport : SceneExport { public string Icon { get; set; } = string.Empty; public bool IsFavorite { get; set; } }` et `public List<FreeSceneExport> FreeScenes { get; set; } = new();` dans `ExportManifest`.
 
-- [ ] **Étape 1 : écrire les tests** (aides existantes : `ImportExportTestContext`, `AddTrackAsync`, `ReadManifestAsync`) :
+- [x] **Étape 1 : écrire les tests** (aides existantes : `ImportExportTestContext`, `AddTrackAsync`, `ReadManifestAsync`) :
   - `FullBackup_WritesFreeScenes_WithIconFavoriteAndChannels` : scène libre `Taverne`, icône `tavern`, favorite, avec un canal de réglages `Volume = 0.4`, `Position = 0`, `AutoPlay = true`, `IsLooping = false`, `FadeIn = true`, `FadeOut = true`, `IsOneShot = true`. Le manifeste a `FormatVersion == 1` et une seule `FreeScenes`, avec chacune de ces valeurs et le `TrackId` de la piste.
   - `FullBackup_LeavesOutTheUntouchedDefaultScene` : base où `GetFreeScenesAsync()` a créé la scène par défaut ; `FreeScenes` est vide.
   - `StructureWithChannels_DoesNotContainFreeScenes` : une campagne et une scène libre avec canal ; `FreeScenes` est vide et la piste de la scène libre n'est pas dans `Tracks`.
-- [ ] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `FreeScenes` introuvable.
-- [ ] **Étape 3 : extraire la lecture des canaux** de `BuildCampaignExportAsync` dans `private async Task<List<SceneTrackExport>> BuildSceneTrackExportsAsync(int sceneId, HashSet<int> trackIdsToInclude)`, puis remplir `manifest.FreeScenes` au niveau `FullBackup`, après les campagnes, en contrôlant l'annulation à chaque scène.
-- [ ] **Étape 4 : relancer** — attendu : tous réussis.
-- [ ] **Étape 5 : commiter.**
+- [x] **Étape 2 : lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj --filter "FullyQualifiedName~ImportExportServiceTests"` — attendu : échec de compilation, `FreeScenes` introuvable.
+- [x] **Étape 3 : extraire la lecture des canaux** de `BuildCampaignExportAsync` dans `private async Task<List<SceneTrackExport>> BuildSceneTrackExportsAsync(int sceneId, HashSet<int> trackIdsToInclude)`, puis remplir `manifest.FreeScenes` au niveau `FullBackup`, après les campagnes, en contrôlant l'annulation à chaque scène.
+- [x] **Étape 4 : relancer** — attendu : tous réussis.
+- [x] **Étape 5 : commiter.**
 
 ### Tâche 3 : l'import crée les scènes libres et le bilan les compte
 

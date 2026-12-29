@@ -13,3 +13,5 @@
 ## Tranche 1
 
 - Tâche 1 : terminée (commits 5990f02..9451ca0, revue nette)
+- Tâche 2 : mineur : aucun test ne tombe si on retire le contrôle d'annulation à chaque scène libre de l'export (Jugement)
+- Tâche 2 : terminée (commits 038fcf4..6336613, 1 constat noté)
