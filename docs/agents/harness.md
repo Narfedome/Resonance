@@ -21,8 +21,8 @@ Le contrat de vérification de ce projet. Le script `check-contract.sh` du plugi
 
 | Composant | Couche | Dossier | Commande |
 | --- | --- | --- | --- |
-| csharp | unitaire | à préciser | à préciser |
+| csharp | unitaire | `Resonance.Tests` | `dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build` |
 | csharp | intégration | sans objet | sans objet |
 | csharp | fonctionnelle | sans objet | sans objet |
 
-- couche : csharp | unitaire | à préciser | à préciser
+- couche : csharp | unitaire | Resonance.Tests | dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build

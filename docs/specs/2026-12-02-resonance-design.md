@@ -6,6 +6,8 @@ Décrire Resonance tel qu'il est au 2026-12-04, comportement visible par comport
 
 Pourquoi : qu'un jalon futur sache ce qu'il ne doit pas casser. Chaque règle porte un identifiant stable (`MIX-12`) qu'un jalon cite quand il la modifie, et qu'une revue vérifie quand il ne doit pas la toucher.
 
+La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-02-resonance-couverture.md`.
+
 ## Buts, hors périmètre, échec
 
 **Buts**
@@ -68,7 +70,7 @@ Pourquoi : qu'un jalon futur sache ce qu'il ne doit pas casser. Chaque règle po
 - **MIX-02** Ouvert sans scène chargée, il ouvre la dernière scène libre utilisée (préférence `Mixer.LastFreeSceneId`), ou à défaut la première scène libre.
 - **MIX-03** Le sélecteur de scène va de la campagne au chapitre puis à la scène. Il refuse, avec un message, une campagne sans chapitre et un chapitre sans scène.
 - **MIX-04** Le choix dans le sélecteur se fait par position dans la liste, pas par titre : deux chapitres de même nom restent sélectionnables.
-- **MIX-05** Les flèches précédent/suivant passent à la scène voisine ; en bout de chapitre, au chapitre voisin seulement s'il existe et a des scènes, jamais plus loin. Sinon la flèche est grisée.
+- **MIX-05** Les flèches précédent/suivant passent à la scène voisine ; en bout de chapitre, au chapitre voisin seulement s'il existe et a des scènes, jamais plus loin. Sinon la flèche est masquée.
 - **MIX-06** Pendant le chargement d'une scène, la navigation est bloquée.
 
 **Changement de scène**

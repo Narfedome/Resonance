@@ -89,15 +89,18 @@ namespace Resonance.Features.AudioMixer
         [NotifyPropertyChangedFor(nameof(SelectedSceneLabel))]
         private bool isFreeformActive;
 
-        // Permettent aux flèches prev/next de franchir une limite de chapitre (cf.
-        // RefreshChapterBoundaryFlagsAsync) : au bout de la scène courante, on regarde si le
-        // chapitre voisin existe ET a au moins une scène - jamais de saut en cascade jusqu'au
-        // prochain chapitre non-vide, comportement prévisible plutôt que surprenant.
-        private bool _hasPreviousChapterScene;
-        private bool _hasNextChapterScene;
+        // Nombre de scènes des chapitres voisins (cf. RefreshChapterBoundaryFlagsAsync), pour que
+        // les flèches prev/next franchissent une limite de chapitre : SceneNavigator ne passe qu'au
+        // voisin immédiat s'il a au moins une scène - jamais de saut en cascade jusqu'au prochain
+        // chapitre non-vide, comportement prévisible plutôt que surprenant.
+        private ChapterNeighbors _neighbors;
 
-        public bool CanGoPrevScene => SceneIndex > 1 || _hasPreviousChapterScene;
-        public bool CanGoNextScene => SceneIndex < SceneCount || _hasNextChapterScene;
+        public bool CanGoPrevScene => SceneTargetFor(SceneMove.Previous) != null;
+        public bool CanGoNextScene => SceneTargetFor(SceneMove.Next) != null;
+
+        // SceneIndex est 1-based (0 sans scène sélectionnée) ; SceneNavigator attend un index 0.
+        private SceneTarget? SceneTargetFor(SceneMove move) =>
+            SceneNavigator.Target(SceneIndex - 1, SceneCount, _neighbors, move);
 
         public string SelectedSessionLabel => IsFreeformActive ? Loc["MixerFreeform"] : SelectedSession?.Title ?? Loc["MixerChapter"];
         public string SelectedSceneLabel   => IsFreeformActive ? Loc["MixerFreeform"] : SelectedScene?.Title   ?? Loc["MixerScene"];
@@ -174,10 +177,13 @@ namespace Resonance.Features.AudioMixer
         {
             var sessionIndex = SelectedSession != null ? Sessions.IndexOf(SelectedSession) : -1;
 
-            _hasPreviousChapterScene = sessionIndex > 0
-                && (await _sceneDataService.GetScenesAsync(Sessions[sessionIndex - 1].Id)).Count > 0;
-            _hasNextChapterScene = sessionIndex >= 0 && sessionIndex + 1 < Sessions.Count
-                && (await _sceneDataService.GetScenesAsync(Sessions[sessionIndex + 1].Id)).Count > 0;
+            int? previousSceneCount = sessionIndex > 0
+                ? (await _sceneDataService.GetScenesAsync(Sessions[sessionIndex - 1].Id)).Count
+                : null;
+            int? nextSceneCount = sessionIndex >= 0 && sessionIndex + 1 < Sessions.Count
+                ? (await _sceneDataService.GetScenesAsync(Sessions[sessionIndex + 1].Id)).Count
+                : null;
+            _neighbors = new ChapterNeighbors(previousSceneCount, nextSceneCount);
 
             OnPropertyChanged(nameof(CanGoPrevScene));
             OnPropertyChanged(nameof(CanGoNextScene));
@@ -288,8 +294,7 @@ namespace Resonance.Features.AudioMixer
             Sessions.Clear();
             SceneCount = 0;
             SceneIndex = 1;
-            _hasPreviousChapterScene = false;
-            _hasNextChapterScene = false;
+            _neighbors = default;
             OnPropertyChanged(nameof(CanGoPrevScene));
             OnPropertyChanged(nameof(CanGoNextScene));
         }
@@ -388,25 +393,22 @@ namespace Resonance.Features.AudioMixer
         }
 
         [RelayCommand]
-        public async Task PrevScene()
-        {
-            if (SceneIndex > 1)
-            {
-                SelectedScene = Scenes[SceneIndex - 2];
-                return;
-            }
-            await GoToAdjacentChapterSceneAsync(direction: -1);
-        }
+        public Task PrevScene() => GoToSceneAsync(SceneMove.Previous);
 
         [RelayCommand]
-        public async Task NextScene()
+        public Task NextScene() => GoToSceneAsync(SceneMove.Next);
+
+        // SceneNavigator décide seulement si la cible est dans le chapitre courant. Sinon, on relit
+        // toujours le chapitre voisin (GoToAdjacentChapterSceneAsync) plutôt que de se fier à
+        // _neighbors, qui peut être périmé depuis le dernier RefreshChapterBoundaryFlagsAsync.
+        private async Task GoToSceneAsync(SceneMove move)
         {
-            if (SceneIndex < SceneCount)
+            if (SceneTargetFor(move) is { ChapterOffset: 0 } target)
             {
-                SelectedScene = Scenes[SceneIndex];
+                SelectedScene = Scenes[target.SceneIndex];
                 return;
             }
-            await GoToAdjacentChapterSceneAsync(direction: 1);
+            await GoToAdjacentChapterSceneAsync(direction: move == SceneMove.Next ? 1 : -1);
         }
 
         /// <summary>
@@ -568,8 +570,7 @@ namespace Resonance.Features.AudioMixer
                     SceneIndex = 0;
                     // SelectedSession vient d'être remis à null (Sessions elle-même n'est pas
                     // vidée) : pas de chapitre voisin à considérer tant qu'on est en freeform.
-                    _hasPreviousChapterScene = false;
-                    _hasNextChapterScene = false;
+                    _neighbors = default;
                     OnPropertyChanged(nameof(CanGoPrevScene));
                     OnPropertyChanged(nameof(CanGoNextScene));
 
