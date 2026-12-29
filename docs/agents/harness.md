@@ -1,28 +1,28 @@
-# Harnais de test
+# Test harness
 
-Le contrat de vérification de ce projet. Le script `check-contract.sh` du plugin Izanagi, que lance `/izanagi:init`, compare ce fichier à `scripts/check.sh`, à la CI et à `scripts/dev.sh`.
+The verification contract of this project. The `check-contract.sh` script of the Izanagi plugin, run by `/izanagi:init`, compares this file with `scripts/check.sh`, the CI and `scripts/dev.sh`.
 
-- **Type** : mobile.
-- **Systèmes cibles** : linux,windows.
-- **Test manuel** : `dotnet build Resonance/Resonance.csproj -f net10.0-android -t:Run`.
-- **Déploiement** : à préciser.
+- **Type**: mobile.
+- **Target systems**: linux,windows.
+- **Manual test**: `dotnet build Resonance/Resonance.csproj -f net10.0-android -t:Run`.
+- **Deployment**: to define.
 
-## Composants
+## Components
 
-| Nom | Chemin | Pile | Lancement |
+| Name | Path | Stack | Launch |
 | --- | --- | --- | --- |
 | csharp | `.` | csharp |  |
 
-- composant : csharp | . | csharp |
+- component: csharp | . | csharp |
 
-## Couches de test
+## Test layers
 
-`scripts/check.sh` lance les couches unitaire et intégration de chaque composant. `scripts/check.sh --complet` lance en plus les couches fonctionnelles, puis l'entrée fonctionnelle du projet.
+`scripts/check.sh` runs the unit and integration layers of each component. `scripts/check.sh --full` also runs the functional layers, then the project's functional entry.
 
-| Composant | Couche | Dossier | Commande |
+| Component | Layer | Folder | Command |
 | --- | --- | --- | --- |
-| csharp | unitaire | `Resonance.Tests` | `dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build` |
-| csharp | intégration | sans objet | sans objet |
-| csharp | fonctionnelle | sans objet | sans objet |
+| csharp | unit | `Resonance.Tests` | `dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build` |
+| csharp | integration | not applicable | not applicable |
+| csharp | functional | not applicable | not applicable |
 
-- couche : csharp | unitaire | Resonance.Tests | dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build
+- layer: csharp | unit | Resonance.Tests | dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build

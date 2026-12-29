@@ -71,7 +71,7 @@ jobs:
   # La seconde échoue sur un constat de sévérité ERROR.
   # Pour écarter un faux positif, mettre `# nosemgrep: <règle>` sur la ligne du
   # constat, et écrire la raison dans un commentaire juste au-dessus.
-  analyse:
+  analysis:
     name: analyse statique
     runs-on: ubuntu-latest
     permissions:
@@ -95,7 +95,7 @@ jobs:
 
   issue:
     name: issue de sécurité
-    needs: [secrets, audit, analyse]
+    needs: [secrets, audit, analysis]
     if: ${{ failure() }}
     runs-on: ubuntu-latest
     permissions:
@@ -109,7 +109,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SECRETS: ${{ needs.secrets.result }}
           AUDIT: ${{ needs.audit.result }}
-          ANALYSE: ${{ needs.analyse.result }}
+          ANALYSE: ${{ needs.analysis.result }}
         run: |
           echecs=""
           [[ $SECRETS == success ]] || echecs+="secrets ($SECRETS) "

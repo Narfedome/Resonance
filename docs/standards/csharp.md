@@ -6,12 +6,12 @@ Ce fichier ne porte que des jugements qu'aucun outil ne vérifie : rien de ce qu
 
 Pour écarter une règle du plugin dans ce projet, écris une ligne de cette forme :
 
-`Écarte : R<n>, parce que <raison>`
+`Exclude: R<n>, because <raison>`
 
-## Règles du projet
+## Project rules
 
 <!-- Une règle par ligne : ce qu'il faut faire ou éviter, et pourquoi. -->
 
-## À proposer au plugin
+## For the plugin
 
 <!-- Les règles valables hors de ce projet, que /izanagi:retro range ici, en attente d'être proposées au plugin Izanagi par /izanagi:contribuer. Le relecteur et l'implémenteur les appliquent déjà. -->

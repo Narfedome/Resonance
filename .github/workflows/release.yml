@@ -49,7 +49,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: bash scripts/notes-de-version.sh "$VERSION" >notes.md
+        run: bash scripts/release-notes.sh "$VERSION" >notes.md
       # upload-artifact v7.0.2, lu le 2026-11-20 sur
       # https://github.com/actions/upload-artifact (README) : `name`, `path`,
       # `if-no-files-found` (`warn` par défaut).

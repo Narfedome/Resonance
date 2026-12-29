@@ -87,7 +87,7 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Vérifications avec couverture
         shell: bash
-        run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --complet
+        run: IZANAGI_COVERAGE=1 bash scripts/check.sh --host --complet
 
   audit:
     name: audit des dépendances
@@ -116,7 +116,7 @@ jobs:
   # La seconde échoue sur un constat de sévérité ERROR.
   # Pour écarter un faux positif, mettre `# nosemgrep: <règle>` sur la ligne du
   # constat, et écrire la raison dans un commentaire juste au-dessus.
-  analyse:
+  analysis:
     name: analyse statique
     runs-on: ubuntu-latest
     permissions:

@@ -9,7 +9,7 @@
 #   scripts/check.sh --clean    vide les caches de vérification (seul)
 #
 # Variables lues :
-#   IZANAGI_COUVERTURE=1   les étapes de test mesurent la couverture, et la fin
+#   IZANAGI_COVERAGE=1   les étapes de test mesurent la couverture, et la fin
 #                          affiche le taux par composant (aussi dans
 #                          $GITHUB_STEP_SUMMARY quand il est défini)
 #   IZANAGI_NAVIGATEUR=non les étapes fonctionnelles qui emploient Playwright
@@ -37,7 +37,7 @@ nettoyer=false
 for argument in "$@"; do
   case "$argument" in
     --host) host_only=true ;;
-    --complet) complet=true ;;
+    --complet | --full) complet=true ;;
     --clean) nettoyer=true ;;
     *) usage_faux=true ;;
   esac
@@ -87,7 +87,7 @@ verifier_secrets() {
   fi
 }
 
-# --- composant csharp (csharp) ---
+# --- component csharp (csharp) ---
 verifier_csharp() {
   (
     cd "."
@@ -99,7 +99,7 @@ verifier_csharp() {
     dotnet format Resonance.Tests/Resonance.Tests.csproj --verify-no-changes --no-restore
     echo "-- csharp : lint"
     dotnet build Resonance.Tests/Resonance.Tests.csproj -c Release -warnaserror --no-restore
-    echo "-- csharp : unitaire"
+    echo "-- csharp: unit"
     dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build
   )
 }
@@ -115,7 +115,7 @@ verifier_tout_complet() {
   :
 }
 
-# Couverture, avec IZANAGI_COUVERTURE=1 (job `couverture` de la CI). Les étapes
+# Couverture, avec IZANAGI_COVERAGE=1 (job `couverture` de la CI). Les étapes
 # de test mesurent ; `preparer_couverture` efface les mesures d'avant, et
 # `resumer_couverture` affiche le taux de chaque composant à la fin.
 preparer_couverture() {
@@ -217,7 +217,7 @@ wsl_cible=false
 [[ $systeme == windows && ",$cibles," == *,linux,* ]] && wsl_cible=true
 
 couverture=false
-[[ ${IZANAGI_COUVERTURE:-} == 1 ]] && couverture=true
+[[ ${IZANAGI_COVERAGE:-} == 1 ]] && couverture=true
 
 verifier_secrets
 
