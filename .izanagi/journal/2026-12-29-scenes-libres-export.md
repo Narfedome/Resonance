@@ -21,3 +21,12 @@
 - Revue tranche 1 : écarté : test dédié au contrôle d'annulation par scène libre à l'export. Raison : sans ce contrôle l'export annulé lève quand même l'exception, un peu plus tard ; la tâche 4 étend `Export_StopsWhenCancelled` au niveau « Scènes libres ».
 - Revue tranche 1, tour 2 : aucun constat (Standards, Spec, Sécurité). Revue convergée en 2 tours, niveau eleve.
 Tranche 1 : fusionnée, 2 tours de revue, niveau eleve
+
+## Contrôle avant la tranche 2
+
+- Tâches 4 et 5 (`ExportLevel.FreeScenes`, `ExportRequest.FreeSceneId`) : les noms et types produits sont ceux consommés. Pas de fichier commun.
+- Tâche 4 : ses tests concordent avec le code demandé ; `ExportAsync` lève avant d'ouvrir le zip, donc rien n'est écrit dans le flux.
+- Tâche 5 : aucun test (couche MAUI) ; la compilation de l'écran se vérifie par la CI et l'essai sur l'émulateur.
+
+## Tranche 2
+
