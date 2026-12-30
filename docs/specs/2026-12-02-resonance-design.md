@@ -298,7 +298,7 @@ Imperfections de l'existant, acceptées pour l'instant. Un jalon peut les corrig
 - **ECA-02** Annuler un export peut laisser un fichier partiel à l'emplacement choisi. Il sera refusé à l'import (IOX-07).
 - **ECA-03** Recharger la campagne d'exemple crée une seconde copie de la campagne (IOX-16 prévient seulement).
 - **ECA-04** Annuler un import ne revient pas en arrière sur ce qui était déjà importé (IOX-14).
-- **ECA-05** L'interface nomme le démarrage auto tantôt « démarrage auto », tantôt « lecture automatique » ; le terme retenu est « démarrage auto » (D5).
+- **ECA-05** Retirée (2026-12-31) : l'interface dit « démarrage auto » partout (D5).
 
 ## Au choix du constructeur
 
