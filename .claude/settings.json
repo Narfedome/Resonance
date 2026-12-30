@@ -18,5 +18,16 @@
       "Edit(id_ecdsa*)",
       "Edit(credentials*)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "izanagi": {
+      "source": {
+        "source": "github",
+        "repo": "Alextradus/izanagi"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "izanagi@izanagi": true
   }
 }

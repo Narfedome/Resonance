@@ -1,160 +1,170 @@
 #!/usr/bin/env bash
-# Vérifications du dépôt, celles de la CI : une section par composant.
+# Checks of the repository, the CI's: one section per component.
 #
-#   scripts/check.sh            systèmes cibles atteignables (WSL sous Windows)
-#   scripts/check.sh --host     système courant s'il est une cible, sinon la
-#                               copie WSL sous Windows (hook pre-push, CI)
-#   scripts/check.sh --complet  ajoute les étapes fonctionnelles (options combinables
-#                               avec --host, dans tout ordre)
-#   scripts/check.sh --clean    vide les caches de vérification (seul)
+#   scripts/check.sh            reachable target systems (WSL on Windows)
+#   scripts/check.sh --host     current system if it is a target, otherwise the
+#                               WSL copy on Windows (pre-push hook, CI)
+#   scripts/check.sh --full     adds the functional steps (can be combined with
+#                               --host, in any order)
+#   scripts/check.sh --clean    empties the verification caches (alone)
 #
-# Variables lues :
-#   IZANAGI_COUVERTURE=1   les étapes de test mesurent la couverture, et la fin
-#                          affiche le taux par composant (aussi dans
-#                          $GITHUB_STEP_SUMMARY quand il est défini)
-#   IZANAGI_NAVIGATEUR=non les étapes fonctionnelles qui emploient Playwright
-#                          sont sautées (systèmes de la CI sans navigateur)
+# Variables read:
+#   IZANAGI_COVERAGE=1     the test steps measure coverage, and the end prints
+#                          the rate per component (also in $GITHUB_STEP_SUMMARY
+#                          when it is set)
+#   IZANAGI_BROWSER=no     the functional steps that use Playwright are
+#                          skipped (CI systems without a browser)
 #
-# Sort en erreur au premier échec.
+# Exits with an error at the first failure.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Systèmes à vérifier. Sous Windows, `linux` veut dire : dans WSL.
-cibles="linux,windows"
-cache_wsl='.cache/resonance-wsl'
-principale='master'
+# Systems to check. On Windows, `linux` means: in WSL.
+targets="linux,windows"
+wsl_cache='.cache/resonance-wsl'
+main_branch='master'
 
 case "$(uname -s)" in
-  MINGW* | MSYS* | CYGWIN*) systeme=windows ;;
-  Darwin*) systeme=macos ;;
-  *) systeme=linux ;;
+  MINGW* | MSYS* | CYGWIN*) system=windows ;;
+  Darwin*) system=macos ;;
+  *) system=linux ;;
 esac
 
 host_only=false
-complet=false
-nettoyer=false
+full=false
+clean=false
 for argument in "$@"; do
   case "$argument" in
     --host) host_only=true ;;
-    --complet) complet=true ;;
-    --clean) nettoyer=true ;;
-    *) usage_faux=true ;;
+    # `--complet`: the name of the option before Izanagi 0.10.
+    --complet | --full) full=true ;;
+    --clean) clean=true ;;
+    *) bad_usage=true ;;
   esac
 done
-# `--clean` ne se combine avec rien : ni avec une autre option, ni avec lui-même.
-if [[ ${usage_faux:-false} == true ]] || { $nettoyer && [[ $# -ne 1 ]]; }; then
-  echo "usage : scripts/check.sh [--host] [--complet] | --clean" >&2
+# `--clean` combines with nothing: neither with another option, nor with itself.
+if [[ ${bad_usage:-false} == true ]] || { $clean && [[ $# -ne 1 ]]; }; then
+  echo "usage: scripts/check.sh [--host] [--full] | --clean" >&2
   exit 2
 fi
-if $nettoyer; then
-  if [[ $systeme != windows ]]; then
-    echo "rien à vider"
+if $clean; then
+  if [[ $system != windows ]]; then
+    echo "nothing to clean"
   elif ! command -v wsl.exe >/dev/null; then
-    echo "wsl : absent, rien à vider"
+    echo "wsl: missing, nothing to clean"
   else
-    # `--exec` ne développe pas $HOME : le shell de WSL s'en charge.
-    wsl.exe --exec bash -c 'rm -rf "$HOME/$0"' "$cache_wsl"
-    echo "cache WSL vidé"
+    # `--exec` does not expand $HOME: WSL's shell does it.
+    wsl.exe --exec bash -c 'rm -rf "$HOME/$0"' "$wsl_cache"
+    echo "WSL cache cleaned"
   fi
   exit 0
 fi
 
-# Cherche des secrets dans les commits de la branche absents de la branche principale,
-# avec gitleaks et .gitleaks.toml. Ne dépend pas du système : tourne une fois, sur le
-# poste. Hors d'un dépôt git, comme dans la copie WSL, l'étape est sautée.
-verifier_secrets() {
-  local plage=""
+# Looks for secrets in the branch's commits that are not on the main branch,
+# with gitleaks and .gitleaks.toml. Does not depend on the system: runs once, on
+# the workstation. Outside a git repository, as in the WSL copy, the step is skipped.
+verify_secrets() {
+  local range=""
   if ! git rev-parse --git-dir >/dev/null 2>&1; then
-    echo "-- secrets : pas de dépôt git, sauté"
+    echo "-- secrets: no git repository, skipped"
     return 0
   fi
   if ! command -v gitleaks >/dev/null; then
-    echo "-- secrets : gitleaks absent, voir /izanagi:doctor" >&2
+    # Install commands checked on 2026-12-02: macOS, https://github.com/gitleaks/gitleaks#installing ;
+    # Windows, winget package gitleaks.gitleaks (the id of the package installed on the author's machine).
+    # Linux: no package common to every distribution, so the release page.
+    local install
+    case "$(uname -s)" in
+      MINGW* | MSYS* | CYGWIN*) install="winget install gitleaks.gitleaks" ;;
+      Darwin*) install="brew install gitleaks" ;;
+      *) install="download the binary from https://github.com/gitleaks/gitleaks/releases and put it on the PATH" ;;
+    esac
+    echo "-- secrets: gitleaks missing, install it: $install" >&2
     return 1
   fi
-  if git rev-parse -q --verify "refs/heads/$principale" >/dev/null; then
-    plage="$principale..HEAD"
-  elif git rev-parse -q --verify "refs/remotes/origin/$principale" >/dev/null; then
-    plage="origin/$principale..HEAD"
+  if git rev-parse -q --verify "refs/heads/$main_branch" >/dev/null; then
+    range="$main_branch..HEAD"
+  elif git rev-parse -q --verify "refs/remotes/origin/$main_branch" >/dev/null; then
+    range="origin/$main_branch..HEAD"
   fi
-  if [[ -n $plage ]]; then
-    echo "-- secrets : $plage"
-    gitleaks git --redact --no-banner --log-opts="$plage" .
+  if [[ -n $range ]]; then
+    echo "-- secrets: $range"
+    gitleaks git --redact --no-banner --log-opts="$range" .
   else
-    echo "-- secrets : branche principale introuvable, analyse de tout l'historique"
+    echo "-- secrets: main branch not found, scanning the whole history"
     gitleaks git --redact --no-banner .
   fi
 }
 
-# --- composant csharp (csharp) ---
-verifier_csharp() {
+# --- component csharp (csharp) ---
+verify_csharp() {
   (
     cd "."
     # Core et ses tests seulement : l'appli MAUI demande ses workloads (build Windows dans tests.yml).
-    echo "-- csharp : installation"
+    echo "-- csharp: install"
     dotnet restore Resonance.Tests/Resonance.Tests.csproj
-    echo "-- csharp : format"
+    echo "-- csharp: format"
     dotnet format Resonance.Core/Resonance.Core.csproj --verify-no-changes --no-restore
     dotnet format Resonance.Tests/Resonance.Tests.csproj --verify-no-changes --no-restore
-    echo "-- csharp : lint"
+    echo "-- csharp: lint"
     dotnet build Resonance.Tests/Resonance.Tests.csproj -c Release -warnaserror --no-restore
-    echo "-- csharp : unitaire"
+    echo "-- csharp: unit"
     dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --no-build
   )
 }
 
-verifier_tout() {
-  verifier_csharp
+verify_all() {
+  verify_csharp
 }
 
-# Étapes de l'option `--complet`, après celles de `verifier_tout`. Les appels
-# viennent des fonctions `verifier_<id>_fonctionnelle` des composants et de
-# `verifier_projet_fonctionnelle`, quand le projet en a.
-verifier_tout_complet() {
+# Steps of the `--full` option, after those of `verify_all`. The calls come from
+# the components' `verify_<id>_functional` functions and from
+# `verify_project_functional`, when the project has one.
+verify_all_full() {
   :
 }
 
-# Couverture, avec IZANAGI_COUVERTURE=1 (job `couverture` de la CI). Les étapes
-# de test mesurent ; `preparer_couverture` efface les mesures d'avant, et
-# `resumer_couverture` affiche le taux de chaque composant à la fin.
-preparer_couverture() {
+# Coverage, with IZANAGI_COVERAGE=1 (the CI's `coverage` job). The test steps
+# measure; `prepare_coverage` clears the earlier measurements, and
+# `summarize_coverage` prints each component's rate at the end.
+prepare_coverage() {
   :
 }
 
-# couverture_composant <nom> <pile> <chemin> <commande>... : le résumé d'un
-# composant, en Markdown.
-couverture_composant() {
-  local nom="$1" pile="$2" chemin="$3"
+# component_coverage <name> <stack> <path> <command>...: a component's summary,
+# in Markdown.
+component_coverage() {
+  local name="$1" stack="$2" path="$3"
   shift 3
-  printf '\n### %s (%s)\n\n```text\n' "$nom" "$pile"
-  (cd "$chemin" && "$@")
+  printf '\n### %s (%s)\n\n```text\n' "$name" "$stack"
+  (cd "$path" && "$@")
   printf '```\n'
 }
 
-resumer_couverture() {
-  couverture_composant csharp csharp "." echo "pas de mesure de couverture pour csharp"
+summarize_coverage() {
+  component_coverage csharp csharp "." echo "no coverage measurement for csharp"
 }
 
-# Écrit le résumé sur la sortie, et dans le résumé du job GitHub quand
-# GITHUB_STEP_SUMMARY est défini.
-ecrire_couverture() {
-  local resume
-  resume="$(echo "## Couverture des tests"; "$@")"
-  printf '%s\n' "$resume"
+# Writes the summary to the output, and to the GitHub job summary when
+# GITHUB_STEP_SUMMARY is set.
+write_coverage() {
+  local summary
+  summary="$(echo "## Test coverage"; "$@")"
+  printf '%s\n' "$summary"
   if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
-    printf '%s\n' "$resume" >>"$GITHUB_STEP_SUMMARY"
+    printf '%s\n' "$summary" >>"$GITHUB_STEP_SUMMARY"
   fi
 }
 
-# Copie le dépôt dans WSL, hors de /mnt/c où les I/O sont lentes, et y lance
-# `check.sh --host`. La copie contient les fichiers suivis et les fichiers non
-# suivis non ignorés. Les dépendances installées (node_modules, .venv, target)
-# restent dans le cache d'une exécution à l'autre : seuls les fichiers de la
-# liste précédente (`.izanagi-files`) qui ont disparu du dépôt sont supprimés.
-# Liste NUL des fichiers à copier : suivis et non suivis non ignorés, sans les
-# fichiers suivis supprimés du disque mais pas encore retirés de l'index.
-lister_fichiers() {
+# Copies the repository into WSL, outside /mnt/c where I/O is slow, and runs
+# `check.sh --host` there. The copy holds the tracked files and the untracked
+# files that are not ignored. The installed dependencies (node_modules, .venv,
+# target) stay in the cache from one run to the next: only the files of the
+# previous list (`.izanagi-files`) that left the repository are deleted.
+# NUL-separated list of the files to copy: tracked and untracked not ignored,
+# without the tracked files deleted from disk but not yet removed from the index.
+list_files() {
   local f
   git ls-files -z --cached --others --exclude-standard |
     while IFS= read -r -d '' f; do
@@ -162,20 +172,20 @@ lister_fichiers() {
     done
 }
 
-verifier_wsl() {
-  # Options transmises à la copie : `--host`, plus `--complet` si demandé.
-  local options_wsl=()
-  if $complet; then options_wsl+=(--complet); fi
+verify_wsl() {
+  # Options passed to the copy: `--host`, plus `--full` if requested.
+  local wsl_options=()
+  if $full; then wsl_options+=(--full); fi
   if ! command -v wsl.exe >/dev/null; then
-    echo "wsl : absent, étape sautée"
+    echo "wsl: missing, step skipped"
     return 0
   fi
-  echo "== wsl : copie vers ~/$cache_wsl"
+  echo "== wsl: copy to ~/$wsl_cache"
   staging=$(mktemp -d)
   trap 'rm -rf "$staging"' EXIT
-  lister_fichiers >"$staging/.izanagi-files.new"
-  # `--exec` passe les arguments tels quels, sans le shell par défaut ;
-  # `bash -l` charge le PATH de rustup, node et uv.
+  list_files >"$staging/.izanagi-files.new"
+  # `--exec` passes the arguments as they are, without the default shell;
+  # `bash -l` loads the PATH of rustup, node and uv.
   tar --null --ignore-failed-read -T "$staging/.izanagi-files.new" -cf - -C "$staging" .izanagi-files.new |
     wsl.exe --exec bash -lc '
       set -euo pipefail
@@ -188,55 +198,55 @@ verifier_wsl() {
           while IFS= read -r -d "" f; do rm -f -- "$f"; done
       fi
       mv .izanagi-files.new .izanagi-files
-      # WSL ajoute au PATH les dossiers de Windows (/mnt/c/...). Un outil absent
-      # de Linux y serait pris dans Windows : npm installerait des binaires
-      # Windows dans la copie. Sans ces dossiers, il manque franchement.
-      linux_seul=""
-      IFS=: read -ra dossiers <<<"$PATH"
-      for d in "${dossiers[@]}"; do
-        [[ $d == /mnt/* ]] || linux_seul+="${linux_seul:+:}$d"
+      # WSL adds the Windows folders (/mnt/c/...) to the PATH. A tool missing
+      # from Linux would be taken from Windows there: npm would install Windows
+      # binaries in the copy. Without these folders, it is plainly missing.
+      linux_only=""
+      IFS=: read -ra folders <<<"$PATH"
+      for d in "${folders[@]}"; do
+        [[ $d == /mnt/* ]] || linux_only+="${linux_only:+:}$d"
       done
-      export PATH="$linux_seul"
-      # nvm se charge dans .bashrc, après la garde des shells non interactifs :
-      # `bash -l` ne le voit pas. nvm.sh supporte mal `set -eu`.
+      export PATH="$linux_only"
+      # nvm loads in .bashrc, after the guard against non-interactive shells:
+      # `bash -l` does not see it. nvm.sh does not cope well with `set -eu`.
       if [[ -s $HOME/.nvm/nvm.sh ]]; then
         set +eu
         . "$HOME/.nvm/nvm.sh"
         set -eu
       fi
       exec bash scripts/check.sh --host "$@"
-    ' "$cache_wsl" ${options_wsl[@]+"${options_wsl[@]}"}
+    ' "$wsl_cache" ${wsl_options[@]+"${wsl_options[@]}"}
 }
 
-# Le script ne vérifie le système courant que s'il est une cible. Sous Windows,
-# `linux` dans les cibles fait vérifier la copie WSL : toujours sans argument,
-# et avec `--host` quand Windows n'est pas une cible.
-hote_cible=false
-[[ ",$cibles," == *",$systeme,"* ]] && hote_cible=true
-wsl_cible=false
-[[ $systeme == windows && ",$cibles," == *,linux,* ]] && wsl_cible=true
+# The script only checks the current system if it is a target. On Windows,
+# `linux` in the targets has the WSL copy checked: always without an argument,
+# and with `--host` when Windows is not a target.
+host_target=false
+[[ ",$targets," == *",$system,"* ]] && host_target=true
+wsl_target=false
+[[ $system == windows && ",$targets," == *,linux,* ]] && wsl_target=true
 
-couverture=false
-[[ ${IZANAGI_COUVERTURE:-} == 1 ]] && couverture=true
+coverage=false
+[[ ${IZANAGI_COVERAGE:-} == 1 ]] && coverage=true
 
-verifier_secrets
+verify_secrets
 
-if $hote_cible; then
-  echo "== $systeme"
-  if $couverture; then preparer_couverture; fi
-  verifier_tout
-  if $complet; then
-    verifier_tout_complet
-    echo "$systeme : tout passe (complet)"
+if $host_target; then
+  echo "== $system"
+  if $coverage; then prepare_coverage; fi
+  verify_all
+  if $full; then
+    verify_all_full
+    echo "$system: all passed (full)"
   else
-    echo "$systeme : tout passe"
+    echo "$system: all passed"
   fi
-  if $couverture; then ecrire_couverture resumer_couverture; fi
-elif ! $host_only || ! $wsl_cible; then
-  echo "$systeme : hors des cibles, sauté"
-  if $couverture; then ecrire_couverture echo "$systeme : hors des cibles, rien de mesuré"; fi
+  if $coverage; then write_coverage summarize_coverage; fi
+elif ! $host_only || ! $wsl_target; then
+  echo "$system: not a target, skipped"
+  if $coverage; then write_coverage echo "$system: not a target, nothing measured"; fi
 fi
 
-if $wsl_cible && { ! $host_only || ! $hote_cible; }; then
-  verifier_wsl
+if $wsl_target && { ! $host_only || ! $host_target; }; then
+  verify_wsl
 fi
