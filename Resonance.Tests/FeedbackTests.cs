@@ -26,6 +26,40 @@ public class FeedbackRulesTests
     }
 
     [Fact]
+    public void CanSend_AcceptsSummaryAtLimit_IgnoringSpacesAround()
+    {
+        Assert.True(FeedbackRules.CanSend($"  {new string('a', FeedbackRules.MaxSummaryLength)}  ", "détail"));
+        Assert.True(FeedbackRules.CanSend("résumé", $"  {new string('a', FeedbackRules.MaxDetailsLength)}  "));
+    }
+
+    [Theory]
+    [InlineData(FeedbackKind.Bug, false)]
+    [InlineData(FeedbackKind.Content, true)]
+    [InlineData(FeedbackKind.Translation, true)]
+    [InlineData(FeedbackKind.Idea, false)]
+    [InlineData(FeedbackKind.Other, false)]
+    public void AsksWhere_OnlyForContentAndTranslation(FeedbackKind kind, bool expected) =>
+        Assert.Equal(expected, FeedbackRules.AsksWhere(kind));
+
+    [Fact]
+    public void Tail_ShorterLog_IsKeptWhole()
+    {
+        Assert.Equal("un\ndeux", FeedbackRules.Tail("un\ndeux\n", 3));
+        Assert.Null(FeedbackRules.Tail(null));
+    }
+
+    [Fact]
+    public void Tail_ByDefault_KeepsFortyLines()
+    {
+        var tail = FeedbackRules.Tail(string.Join('\n', Enumerable.Range(1, 50)));
+        Assert.Equal(string.Join('\n', Enumerable.Range(11, 40)), tail);
+    }
+
+    [Fact]
+    public void Normalize_BlankWhere_BecomesNull() =>
+        Assert.Null(FeedbackRules.Normalize(new FeedbackReport { Kind = FeedbackKind.Content, Where = "   " }).Where);
+
+    [Fact]
     public void Tail_KeepsLastLines()
     {
         var log = string.Join("\r\n", Enumerable.Range(1, 50).Select(i => $"ligne {i}")) + "\r\n";
@@ -69,7 +103,12 @@ public class FeedbackClientTests
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.OK, FeedbackSendResult.Sent)]
     [InlineData(HttpStatusCode.Created, FeedbackSendResult.Sent)]
+    [InlineData((HttpStatusCode)299, FeedbackSendResult.Sent)]
+    [InlineData(HttpStatusCode.Ambiguous, FeedbackSendResult.Retry)]
+    [InlineData((HttpStatusCode)499, FeedbackSendResult.Rejected)]
+    [InlineData(HttpStatusCode.InternalServerError, FeedbackSendResult.Retry)]
     [InlineData(HttpStatusCode.Conflict, FeedbackSendResult.Sent)]
     [InlineData(HttpStatusCode.TooManyRequests, FeedbackSendResult.RateLimited)]
     [InlineData(HttpStatusCode.BadRequest, FeedbackSendResult.Rejected)]
@@ -113,6 +152,36 @@ public class FeedbackClientTests
         var handler = new StubHandler(_ => throw new HttpRequestException("hors connexion"));
         var client = new FeedbackClient(new HttpClient(handler), new Uri("https://relais.test/report"), "k");
         Assert.Equal(FeedbackSendResult.Retry, await client.SendAsync(new FeedbackReport()));
+    }
+
+    [Fact]
+    public async Task SendAsync_Timeout_IsRetry()
+    {
+        var handler = new StubHandler(_ => throw new TaskCanceledException("délai dépassé"));
+        var client = new FeedbackClient(new HttpClient(handler), new Uri("https://relais.test/report"), "k");
+        Assert.Equal(FeedbackSendResult.Retry, await client.SendAsync(new FeedbackReport()));
+    }
+
+    [Fact]
+    public async Task SendAsync_CancelledByCaller_Throws()
+    {
+        using var cts = new CancellationTokenSource();
+        var handler = new StubHandler(_ => { cts.Cancel(); throw new TaskCanceledException(); });
+        var client = new FeedbackClient(new HttpClient(handler), new Uri("https://relais.test/report"), "k");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.SendAsync(new FeedbackReport(), cts.Token));
+    }
+
+    [Fact]
+    public async Task SendAsync_OmitsEmptyOptionalFields()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Created));
+        var client = new FeedbackClient(new HttpClient(handler), new Uri("https://relais.test/report"), "k");
+
+        await client.SendAsync(new FeedbackReport { Where = null, Technical = null });
+
+        using var json = JsonDocument.Parse(handler.Body!);
+        Assert.False(json.RootElement.TryGetProperty("where", out _));
+        Assert.False(json.RootElement.TryGetProperty("technical", out _));
     }
 }
 
@@ -177,12 +246,25 @@ public class FeedbackOutboxTests : IDisposable
     }
 
     [Fact]
-    public async Task Flush_DeletesUnreadableFile()
+    public async Task NothingEverQueued_IsEmpty_AndSendsNothing()
     {
         var outbox = new FeedbackOutbox(_root);
-        Directory.CreateDirectory(Path.Combine(_root, FeedbackOutbox.FolderName));
-        await File.WriteAllTextAsync(Path.Combine(_root, FeedbackOutbox.FolderName, "casse.json"), "{pas du json");
-        await outbox.FlushAsync(_ => Task.FromResult(FeedbackSendResult.Sent));
+        Assert.Equal(0, outbox.PendingCount);
+        Assert.Equal(0, await outbox.FlushAsync(_ => Task.FromResult(FeedbackSendResult.Sent)));
+    }
+
+    [Theory]
+    [InlineData("{pas du json")]
+    [InlineData("null")]
+    public async Task Flush_DeletesUnreadableFile_AndSendsTheOthers(string content)
+    {
+        var outbox = new FeedbackOutbox(_root);
+        await outbox.EnqueueAsync(Report("valide", 1));
+        await File.WriteAllTextAsync(Path.Combine(_root, FeedbackOutbox.FolderName, "casse.json"), content);
+
+        var sent = await outbox.FlushAsync(_ => Task.FromResult(FeedbackSendResult.Sent));
+
+        Assert.Equal(1, sent);
         Assert.Equal(0, outbox.PendingCount);
     }
 
