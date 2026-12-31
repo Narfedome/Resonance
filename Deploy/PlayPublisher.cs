@@ -23,7 +23,8 @@
 //                       phone-*.png (memes images pour les deux langues) et image de presentation
 //                       feature-graphic-fr.png / feature-graphic-en.png. Les images existantes du meme
 //                       type sont supprimees d'abord (deleteall), sinon elles s'ajouteraient aux nouvelles.
-//                       Une langue sans fiche, ou dont la fiche n'a pas de titre, est ignoree.
+//                       L'anglais va sur la fiche anglaise existante (en-GB par exemple) ; une
+//                       langue sans fiche, ou dont la fiche n'a pas de titre, est ignoree.
 //   --aab est facultatif avec --listing-images : sans AAB, l'edit ne touche que les images (avec
 //                       --dry-run, pour tester l'envoi sans rien publier).
 //   --dry-run           tout envoyer et faire controler l'edit par Google Play, sans le publier
@@ -89,8 +90,12 @@ try
     var committed = false;
     try
     {
+        var listingLanguages = await ListingLanguagesAsync(service, package, edit.Id);
+        foreach (var note in releaseNotes)
+            note.Language = MatchingListing(listingLanguages, note.Language) ?? note.Language;
+
         if (listingImages.Count > 0)
-            await UploadListingImagesAsync(service, package, edit.Id, await KeepExistingListingsAsync(service, package, edit.Id, listingImages));
+            await UploadListingImagesAsync(service, package, edit.Id, ForExistingListings(listingImages, listingLanguages));
 
         if (aabPath == null)
         {
@@ -198,23 +203,35 @@ static List<(string Language, ImageType Type, string[] Files)> ListingImages(str
     return result;
 }
 
-// Envoyer des images dans une langue sans fiche cree une fiche sans titre, et Google Play refuse alors
-// tout l'edit, version comprise : on ne garde que les langues dont la fiche existe deja.
-static async Task<List<(string Language, ImageType Type, string[] Files)>> KeepExistingListingsAsync(
-    AndroidPublisherService service, string package, string editId,
-    List<(string Language, ImageType Type, string[] Files)> images)
+// Langues dont la fiche Google Play existe et porte un titre.
+static async Task<List<string>> ListingLanguagesAsync(AndroidPublisherService service, string package, string editId)
 {
     var response = await service.Edits.Listings.List(package, editId).ExecuteAsync();
     var listings = response.Listings ?? [];
     Console.WriteLine("Fiches vues par Google Play : " + string.Join(", ",
         listings.Select(l => l.Language + (string.IsNullOrWhiteSpace(l.Title) ? " (sans titre)" : ""))) + ".");
-    var existing = listings
-        .Where(l => !string.IsNullOrWhiteSpace(l.Title))
-        .Select(l => l.Language)
-        .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    foreach (var language in images.Select(i => i.Language).Distinct().Where(l => !existing.Contains(l)))
-        Console.WriteLine($"Pas de fiche {language} avec un titre sur Google Play : images {language} ignorees (nom de l'appli a remplir dans la Play Console).");
-    return images.Where(i => existing.Contains(i.Language)).ToList();
+    return listings.Where(l => !string.IsNullOrWhiteSpace(l.Title)).Select(l => l.Language).ToList();
+}
+
+// Fiche a viser pour une langue : la meme, sinon une autre region de cette langue (en-GB pour en-US).
+static string? MatchingListing(List<string> existing, string language) =>
+    existing.FirstOrDefault(l => l.Equals(language, StringComparison.OrdinalIgnoreCase))
+    ?? existing.FirstOrDefault(l => l.Split('-')[0].Equals(language.Split('-')[0], StringComparison.OrdinalIgnoreCase));
+
+// Envoyer des images dans une langue sans fiche cree une fiche sans titre, et Google Play refuse alors
+// tout l'edit, version comprise : ces langues sont ignorees.
+static List<(string Language, ImageType Type, string[] Files)> ForExistingListings(
+    List<(string Language, ImageType Type, string[] Files)> images, List<string> existing)
+{
+    var result = new List<(string, ImageType, string[])>();
+    foreach (var (language, type, files) in images)
+    {
+        if (MatchingListing(existing, language) is { } target)
+            result.Add((target, type, files));
+        else
+            Console.WriteLine($"Pas de fiche {language} avec un titre sur Google Play : {type} ignore(s).");
+    }
+    return result;
 }
 
 static async Task UploadListingImagesAsync(AndroidPublisherService service, string package, string editId,
