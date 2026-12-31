@@ -2,7 +2,7 @@
 
 Ce fichier suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le dernier nombre d'une version compte les commits.
 
-## [1.4.487] - 2026-12-31
+## [1.4.489] - 2026-12-31
 
 ### Ajouté
 
