@@ -23,7 +23,7 @@
 //                       phone-*.png (memes images pour les deux langues) et image de presentation
 //                       feature-graphic-fr.png / feature-graphic-en.png. Les images existantes du meme
 //                       type sont supprimees d'abord (deleteall), sinon elles s'ajouteraient aux nouvelles.
-//                       Une langue sans fiche sur Google Play est ignoree.
+//                       Une langue sans fiche, ou dont la fiche n'a pas de titre, est ignoree.
 //   --aab est facultatif avec --listing-images : sans AAB, l'edit ne touche que les images (avec
 //                       --dry-run, pour tester l'envoi sans rien publier).
 //   --dry-run           tout envoyer et faire controler l'edit par Google Play, sans le publier
@@ -205,12 +205,15 @@ static async Task<List<(string Language, ImageType Type, string[] Files)>> KeepE
     List<(string Language, ImageType Type, string[] Files)> images)
 {
     var response = await service.Edits.Listings.List(package, editId).ExecuteAsync();
-    var existing = (response.Listings ?? [])
+    var listings = response.Listings ?? [];
+    Console.WriteLine("Fiches vues par Google Play : " + string.Join(", ",
+        listings.Select(l => l.Language + (string.IsNullOrWhiteSpace(l.Title) ? " (sans titre)" : ""))) + ".");
+    var existing = listings
         .Where(l => !string.IsNullOrWhiteSpace(l.Title))
         .Select(l => l.Language)
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
     foreach (var language in images.Select(i => i.Language).Distinct().Where(l => !existing.Contains(l)))
-        Console.WriteLine($"Pas de fiche {language} sur Google Play : images {language} ignorees (fiche a creer dans la Play Console).");
+        Console.WriteLine($"Pas de fiche {language} avec un titre sur Google Play : images {language} ignorees (nom de l'appli a remplir dans la Play Console).");
     return images.Where(i => existing.Contains(i.Language)).ToList();
 }
 
