@@ -2,7 +2,7 @@
 
 Ce fichier suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le dernier nombre d'une version compte les commits.
 
-## [1.4.489] - 2026-12-31
+## [1.4.490] - 2026-12-31
 
 ### Ajouté
 
@@ -14,6 +14,7 @@ Ce fichier suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le der
 - Une nouvelle scène libre se place toujours en dernier.
 - Changer seulement l'icône de la scène libre par défaut ne change plus son nom enregistré.
 - Le réglage qui lance un canal à l'ouverture de sa scène s'appelle « Démarrage auto » partout.
+- Windows : les pads des effets et leur nom ne sont plus coupés quand la fenêtre est étroite.
 
 ## [1.3.414] - 2026-12-29
 

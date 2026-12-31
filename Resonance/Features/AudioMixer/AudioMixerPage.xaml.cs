@@ -46,13 +46,26 @@ public partial class AudioMixerPage : ContentPage
             AmbienceScroll.Margin = new Thickness(0, 0, 0, 64);
         }
 
-        // Pads sur 2 colonnes (3 côte à côte sous Windows) : chaque pad prend sa part de la largeur.
-        var padBasis = new FlexBasis(_vm.IsSideBySide ? 1f / 3 : 0.5f, isRelative: true);
-        EffectsFlex.ChildAdded += (_, e) =>
+        // Pads sur 2 colonnes sur téléphone, 1 à 3 sous Windows selon la largeur de la fenêtre.
+        // Sous Windows, une largeur explicite plutôt qu'une part relative : le pad se mesurait sur la
+        // longueur de son nom, puis débordait de sa part et s'affichait coupé.
+        if (_vm.IsSideBySide)
         {
-            if (e.Element is BindableObject pad)
-                FlexLayout.SetBasis(pad, padBasis);
-        };
+            EffectsFlex.ChildAdded += (_, e) => SizeEffectPad(e.Element);
+            EffectsScroll.SizeChanged += (_, _) =>
+            {
+                foreach (var pad in EffectsFlex.Children)
+                    SizeEffectPad(pad);
+            };
+        }
+        else
+        {
+            EffectsFlex.ChildAdded += (_, e) =>
+            {
+                if (e.Element is BindableObject pad)
+                    FlexLayout.SetBasis(pad, new FlexBasis(0.5f, isRelative: true));
+            };
+        }
 
         // Nouvelle scène : les tranches et les pads repartent du début, au lieu de garder le
         // défilement de la scène précédente (on arrivait au milieu de la nouvelle liste).
@@ -68,6 +81,13 @@ public partial class AudioMixerPage : ContentPage
             if (e.PropertyName is nameof(AudioMixerViewModel.SelectedChannel) or nameof(AudioMixerViewModel.IsEffectsTab))
                 ScrollToSelectedChannel();
         };
+    }
+
+    private void SizeEffectPad(object? child)
+    {
+        double width = EffectsScroll.Width;
+        if (child is VisualElement pad && width > 0) // -1 avant le premier affichage
+            pad.WidthRequest = Math.Floor(width / ChannelRules.EffectPadColumns(width));
     }
 
     // Vue affichée (tranche ou pad) d'un canal, parmi les enfants de sa rangée ou de sa grille.

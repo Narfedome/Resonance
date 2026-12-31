@@ -220,7 +220,7 @@
                 </ScrollView>
             </Grid>
 
-            <!-- Effets : pads, sur 2 colonnes (3 sous Windows, cf. code-behind) qui passent à la
+            <!-- Effets : pads, sur 2 colonnes (1 à 3 sous Windows, cf. code-behind) qui passent à la
                  ligne, suivis du "+" - même raison que pour les tranches (pas de CollectionView). -->
             <Grid x:Name="EffectsPanel" RowDefinitions="auto,*" IsVisible="{Binding ShowEffects}">
                 <Grid.Triggers>
