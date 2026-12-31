@@ -23,9 +23,10 @@
 //                       phone-*.png (memes images pour les deux langues) et image de presentation
 //                       feature-graphic-fr.png / feature-graphic-en.png. Les images existantes du meme
 //                       type sont supprimees d'abord (deleteall), sinon elles s'ajouteraient aux nouvelles.
+//                       Une langue sans fiche sur Google Play est ignoree.
 //   --aab est facultatif avec --listing-images : sans AAB, l'edit ne touche que les images (avec
 //                       --dry-run, pour tester l'envoi sans rien publier).
-//   --dry-run           tout faire sauf valider l'edit
+//   --dry-run           tout envoyer et faire controler l'edit par Google Play, sans le publier
 //   --notes-only        afficher les notes extraites du changelog, sans rien envoyer
 
 using Google.Apis.AndroidPublisher.v3;
@@ -89,13 +90,14 @@ try
     try
     {
         if (listingImages.Count > 0)
-            await UploadListingImagesAsync(service, package, edit.Id, listingImages);
+            await UploadListingImagesAsync(service, package, edit.Id, await KeepExistingListingsAsync(service, package, edit.Id, listingImages));
 
         if (aabPath == null)
         {
             if (dryRun)
             {
-                Console.WriteLine("--dry-run : edit abandonne, rien n'est publie.");
+                await service.Edits.Validate(package, edit.Id).ExecuteAsync();
+                Console.WriteLine("--dry-run : edit accepte par Google Play, puis abandonne : rien n'est publie.");
             }
             else
             {
@@ -149,7 +151,8 @@ try
 
         if (dryRun)
         {
-            Console.WriteLine("--dry-run : edit abandonne, rien n'est publie.");
+            await service.Edits.Validate(package, edit.Id).ExecuteAsync();
+            Console.WriteLine("--dry-run : edit accepte par Google Play, puis abandonne : rien n'est publie.");
         }
         else
         {
@@ -193,6 +196,22 @@ static List<(string Language, ImageType Type, string[] Files)> ListingImages(str
         result.Add((language, ImageType.FeatureGraphic, [feature]));
     }
     return result;
+}
+
+// Envoyer des images dans une langue sans fiche cree une fiche sans titre, et Google Play refuse alors
+// tout l'edit, version comprise : on ne garde que les langues dont la fiche existe deja.
+static async Task<List<(string Language, ImageType Type, string[] Files)>> KeepExistingListingsAsync(
+    AndroidPublisherService service, string package, string editId,
+    List<(string Language, ImageType Type, string[] Files)> images)
+{
+    var response = await service.Edits.Listings.List(package, editId).ExecuteAsync();
+    var existing = (response.Listings ?? [])
+        .Where(l => !string.IsNullOrWhiteSpace(l.Title))
+        .Select(l => l.Language)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    foreach (var language in images.Select(i => i.Language).Distinct().Where(l => !existing.Contains(l)))
+        Console.WriteLine($"Pas de fiche {language} sur Google Play : images {language} ignorees (fiche a creer dans la Play Console).");
+    return images.Where(i => existing.Contains(i.Language)).ToList();
 }
 
 static async Task UploadListingImagesAsync(AndroidPublisherService service, string package, string editId,
