@@ -220,7 +220,7 @@
     <value>Canal</value>
   </data>
   <data name="SceneAuto" xml:space="preserve">
-    <value>Lecture auto</value>
+    <value>Démarrage auto</value>
   </data>
   <data name="SceneFadeIn" xml:space="preserve">
     <value>Fondu d'entrée</value>
@@ -574,7 +574,7 @@
     <value>À l'arrêt ou au changement de scène, le volume baisse progressivement avant de couper.</value>
   </data>
   <data name="TourSettingsAutoPlayTitle" xml:space="preserve">
-    <value>Lecture auto</value>
+    <value>Démarrage auto</value>
   </data>
   <data name="TourSettingsAutoPlayBody" xml:space="preserve">
     <value>La piste démarre toute seule quand la scène est lancée.</value>
@@ -754,7 +754,7 @@
     <value>Réglages du canal</value>
   </data>
   <data name="TourMixerChannelSettingsBody" xml:space="preserve">
-    <value>Ouvre les réglages du canal : volume, boucle, fondus et lecture automatique.</value>
+    <value>Ouvre les réglages du canal : volume, boucle, fondus et démarrage auto.</value>
   </data>
   <data name="TourMixerChannelRemoveTitle" xml:space="preserve">
     <value>Retirer le canal</value>
