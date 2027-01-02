@@ -11,6 +11,7 @@ using Resonance.Models;
 using Resonance.Features.Onboarding;
 using Resonance.Features.Settings;
 using Resonance.Services;
+using Resonance.Services.Broadcast;
 using Microsoft.Extensions.Logging;
 using Plugin.Maui.Audio;
 
@@ -105,6 +106,19 @@ namespace Resonance
             builder.Services.AddTransient<CategoryListViewModel>();
             builder.Services.AddTransient<CategoryListPage>();
             builder.Services.AddTransient<LibraryTrackSelectorPage>();
+#if WINDOWS
+            // Sans ces services (autres systèmes, Windows trop ancien), AudioMixerViewModel.Broadcast reste nul
+            // et le mixeur n'a pas de bouton Discord.
+            if (Platforms.Windows.Broadcast.ProcessAudioSource.IsSupported)
+            {
+                builder.Services.AddSingleton<IVoiceLink, Platforms.Windows.Broadcast.DiscordVoiceLink>();
+                builder.Services.AddSingleton<IAppAudioSource, Platforms.Windows.Broadcast.ProcessAudioSource>();
+                builder.Services.AddSingleton(sp => new BroadcastSession(
+                    sp.GetRequiredService<IVoiceLink>(), sp.GetRequiredService<IAppAudioSource>(), CrashLogger.LogException));
+                builder.Services.AddSingleton<IBotSecretStore, BotSecretStore>();
+                builder.Services.AddSingleton<BroadcastViewModel>();
+            }
+#endif
             builder.Services.AddSingleton<AudioMixerViewModel>();
             builder.Services.AddTransient<AudioMixerPage>();
             builder.Services.AddSingleton<AppShell>();

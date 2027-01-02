@@ -6,12 +6,13 @@
              xmlns:loc="clr-namespace:Resonance.Extensions"
              xmlns:local="clr-namespace:Resonance.Features.AudioMixer"
              xmlns:services="clr-namespace:Resonance.Services"
+             xmlns:broadcast="clr-namespace:Resonance.Services.Broadcast;assembly=Resonance.Core"
              xmlns:onboarding="clr-namespace:Plugin.Maui.Onboarding"
              x:Class="Resonance.Components.MixerGlobalControlsView"
              x:DataType="local:AudioMixerViewModel">
 
     <!-- Commandes générales sur UNE ligne compacte (tout lancer, tout couper en fondu, tout
-         arrêter, volume général), affichée dans la carte de la scène (cf. MixerSceneSelectorView)
+         arrêter, diffusion Discord, volume général), affichée dans la carte de la scène (cf. MixerSceneSelectorView)
          pour laisser un maximum de hauteur aux canaux. Les boutons "ajouter" vivent au bas de
          chaque liste, et la scène libre a son bouton flottant (cf. AudioMixerPage). -->
     <Grid ColumnSpacing="6"
@@ -28,10 +29,37 @@
                                      Icon="{x:Static icons:SolidFont.VolumeXmark}"
                                      Command="{Binding FadeOutAllCommand}"
                                      Tooltip="{loc:Loc MixerFadeOutAll}" />
-        <components:FaIconButtonView Grid.Column="2" Style="{StaticResource PlainAccentIconButtonStyle}"
-                                     Icon="{x:Static icons:SolidFont.Stop}"
-                                     Command="{Binding StopAllCommand}"
-                                     Tooltip="{loc:Loc MixerStopAll}" />
+        <!-- Deux boutons dans une seule colonne : une colonne vide garderait son espacement là où le
+             bouton Discord n'existe pas, alors qu'une pile ne compte pas un élément masqué. -->
+        <HorizontalStackLayout Grid.Column="2" Spacing="6">
+            <components:FaIconButtonView Style="{StaticResource PlainAccentIconButtonStyle}"
+                                         Icon="{x:Static icons:SolidFont.Stop}"
+                                         Command="{Binding StopAllCommand}"
+                                         Tooltip="{loc:Loc MixerStopAll}" />
+
+            <!-- Diffusion Discord : discret à l'arrêt, clignotant en connexion, vert en diffusion. -->
+            <components:FaIconButtonView IsVisible="{Binding Broadcast, Converter={StaticResource IsNotNullConverter}}"
+                                         Icon="{x:Static icons:BrandFont.Discord}" IconFont="FontBrands"
+                                         Command="{Binding Broadcast.ToggleCommand}"
+                                         Tooltip="{Binding Broadcast.StateLabel}"
+                                         Description="{Binding Broadcast.StateLabel}">
+                <components:FaIconButtonView.Style>
+                    <Style TargetType="components:FaIconButtonView" BasedOn="{StaticResource GhostIconButtonStyle}">
+                        <Style.Triggers>
+                            <DataTrigger TargetType="components:FaIconButtonView" Binding="{Binding Broadcast.State}"
+                                         Value="{x:Static broadcast:BroadcastState.Connecting}">
+                                <Setter Property="IconColor" Value="{DynamicResource AppAccent}"/>
+                                <Setter Property="IsBlinking" Value="True"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="components:FaIconButtonView" Binding="{Binding Broadcast.State}"
+                                         Value="{x:Static broadcast:BroadcastState.Live}">
+                                <Setter Property="IconColor" Value="#7FD38B"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </components:FaIconButtonView.Style>
+            </components:FaIconButtonView>
+        </HorizontalStackLayout>
 
         <!-- Volume général : multiplie le volume de chaque canal sans modifier leurs réglages. -->
         <Label Grid.Column="3" Text="{x:Static icons:SolidFont.VolumeHigh}" FontFamily="FontSolid"

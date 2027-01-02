@@ -164,12 +164,12 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 
 ## Diffusion Discord (`DIS`)
 
-Règles à livrer par le jalon « diffusion Discord » : aucune n'a encore de test.
+Règles à livrer par le jalon « diffusion Discord » : « à venir » veut dire qu'aucun test ne l'observe encore. Elles ne comptent pas dans le bilan.
 
 | Règle | Tests |
 |---|---|
 | DIS-01 | à venir |
-| DIS-02 | à venir |
+| DIS-02 | `BroadcastSessionTests.Start_GoesThroughConnectingThenLive`, `BroadcastSessionTests.Start_WhenJoinFails_ReturnsToStopped`, `BroadcastSessionTests.Stop_WhileConnecting_NeverGoesLive`, `BroadcastSessionTests.Stop_WhenLive_WaitsForTheChannelToBeLeft` (en partie : les trois états de la session sont observés, pas ce que le bouton en montre) |
 | DIS-03 | à venir |
 | DIS-04 | à venir |
 | DIS-05 | à venir |
@@ -177,8 +177,8 @@ Règles à livrer par le jalon « diffusion Discord » : aucune n'a encore de te
 | DIS-07 | à venir |
 | DIS-08 | à venir |
 | DIS-09 | à venir |
-| DIS-10 | à venir |
-| DIS-11 | à venir |
+| DIS-10 | `BroadcastSessionTests.Dropped_StopsAndReports`, `BroadcastSessionTests.SendFails_CountsAsALostConnection` (en partie : seuls l'arrêt et le signal de la panne sont observés, ni les nouveaux essais pendant une minute, ni le message à l'utilisateur, ni le son de l'appareil) |
+| DIS-11 | `BotSecretTests.ToString_HidesTheSecret`, `BotSecretTests.Redact_RemovesAProtectedSecret`, `BotSecretTests.Redact_RemovesEverySecretProtectedSoFar` (en partie : le code protégé sur l'appareil, son absence des packs et le passage de `crash.log` et de « Nous écrire » par ce masquage ne sont pas observés) |
 | DIS-12 | à venir |
 | DIS-13 | à venir |
 

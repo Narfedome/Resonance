@@ -52,9 +52,9 @@ public abstract partial class BaseViewModel : ObservableObject
         return CurrentPage.ShowPopupAsync<bool>(popup, new PopupOptions { CanBeDismissedByTappingOutsideOfPopup = true }, CancellationToken.None);
     }
 
-    protected async Task<string?> ShowPromptAsync(string title, string message, string placeholder = "", string initialValue = "")
+    protected async Task<string?> ShowPromptAsync(string title, string message, string placeholder = "", string initialValue = "", bool isPassword = false)
     {
-        var popup = new PromptDialog(new PromptDialogViewModel(title, message, placeholder, initialValue, Loc["DialogYes"], Loc["DialogNo"]));
+        var popup = new PromptDialog(new PromptDialogViewModel(title, message, placeholder, initialValue, Loc["DialogYes"], Loc["DialogNo"], isPassword));
         var result = await CurrentPage.ShowPopupAsync<string?>(popup, new PopupOptions { CanBeDismissedByTappingOutsideOfPopup = true }, CancellationToken.None);
         return result.WasDismissedByTappingOutsideOfPopup ? null : result.Result;
     }

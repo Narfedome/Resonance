@@ -46,6 +46,64 @@ public partial class FaIconButtonView : ContentView
         set => SetValue(TooltipProperty, value);
     }
 
+    // DESCRIPTION : texte lu par le lecteur d'ecran. Pose sur le bouton interne (seul element
+    // atteignable au clavier), et seulement si l'appelant en donne un.
+    public static readonly BindableProperty DescriptionProperty =
+        BindableProperty.Create(nameof(Description), typeof(string), typeof(FaIconButtonView),
+            propertyChanged: (view, _, value) =>
+                SemanticProperties.SetDescription(((FaIconButtonView)view).InnerButton, (string)value));
+
+    public string Description
+    {
+        get => (string)GetValue(DescriptionProperty);
+        set => SetValue(DescriptionProperty, value);
+    }
+
+    // IS BLINKING : clignotement, tant que le bouton est affiche.
+    public static readonly BindableProperty IsBlinkingProperty =
+        BindableProperty.Create(nameof(IsBlinking), typeof(bool), typeof(FaIconButtonView), false,
+            propertyChanged: (view, _, value) => ((FaIconButtonView)view).OnIsBlinkingChanged((bool)value));
+
+    public bool IsBlinking
+    {
+        get => (bool)GetValue(IsBlinkingProperty);
+        set => SetValue(IsBlinkingProperty, value);
+    }
+
+    private const string BlinkAnimation = "Blink";
+
+    private void OnIsBlinkingChanged(bool isBlinking)
+    {
+        if (isBlinking)
+        {
+            Loaded += StartBlink;
+            Unloaded += StopBlink;
+            if (IsLoaded) StartBlink(this, EventArgs.Empty);
+        }
+        else
+        {
+            Loaded -= StartBlink;
+            Unloaded -= StopBlink;
+            StopBlink(this, EventArgs.Empty);
+        }
+    }
+
+    // L'opacite est celle du bouton interne : celle du controle appartient aux styles (etat inactif).
+    private void StartBlink(object? sender, EventArgs e)
+    {
+        var blink = new Animation
+        {
+            { 0, 0.5, new Animation(v => InnerButton.Opacity = v, 1, 0.2) },
+            { 0.5, 1, new Animation(v => InnerButton.Opacity = v, 0.2, 1) }
+        };
+        blink.Commit(this, BlinkAnimation, length: 1200, repeat: () => true);
+    }
+
+    private void StopBlink(object? sender, EventArgs e)
+    {
+        this.AbortAnimation(BlinkAnimation);
+        InnerButton.Opacity = 1;
+    }
 
     // COMMAND PARAM
     public static readonly BindableProperty CommandParameterProperty =

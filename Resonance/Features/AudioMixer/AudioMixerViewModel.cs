@@ -20,14 +20,19 @@ namespace Resonance.Features.AudioMixer
 
         private Scene? _activeScene;
 
+        /// <summary>Diffusion Discord ; nul là où elle n'existe pas (cf. MauiProgram).</summary>
+        public BroadcastViewModel? Broadcast { get; }
+
         public AudioMixerViewModel(
             AudioMixerService audioMixerService,
             ILibraryPickerService pickerService,
-            ISceneDataService sceneDataService)
+            ISceneDataService sceneDataService,
+            BroadcastViewModel? broadcast = null)
         {
             _audioMixerService = audioMixerService;
             _pickerService = pickerService;
             _sceneDataService = sceneDataService;
+            Broadcast = broadcast;
 
             // SelectedSessionLabel/SelectedSceneLabel lisent Loc[...] dans leur getter mais ne sont
             // notifiées que par les changements de SelectedSession/SelectedScene/IsFreeformActive :

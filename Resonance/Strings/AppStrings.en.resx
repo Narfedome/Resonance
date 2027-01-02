@@ -1283,4 +1283,43 @@
   <data name="FreeSceneEmptyAdd" xml:space="preserve">
     <value>+ Add sounds</value>
   </data>
+  <data name="BroadcastStateStopped" xml:space="preserve">
+    <value>Discord broadcast stopped: click to start it</value>
+  </data>
+  <data name="BroadcastStateConnecting" xml:space="preserve">
+    <value>Connecting to Discord: click to stop</value>
+  </data>
+  <data name="BroadcastStateLive" xml:space="preserve">
+    <value>Broadcasting to Discord: click to stop</value>
+  </data>
+  <data name="BroadcastSecretTitle" xml:space="preserve">
+    <value>Bot secret code</value>
+  </data>
+  <data name="BroadcastSecretPrompt" xml:space="preserve">
+    <value>Paste your Discord bot's secret code (“Token”). It stays on this device, in protected storage.</value>
+  </data>
+  <data name="BroadcastChooseChannel" xml:space="preserve">
+    <value>Choose a voice channel</value>
+  </data>
+  <data name="BroadcastBotRefused" xml:space="preserve">
+    <value>Discord refused the bot's secret code. Copy it again from Discord, then paste it here.</value>
+  </data>
+  <data name="BroadcastUnreachable" xml:space="preserve">
+    <value>Discord is not responding. Check your Internet connection, then try again.</value>
+  </data>
+  <data name="BroadcastNoChannel" xml:space="preserve">
+    <value>The bot cannot see any voice channel. Invite it to a Discord server that has one, then try again.</value>
+  </data>
+  <data name="BroadcastJoinFailed" xml:space="preserve">
+    <value>The bot could not join this channel. Check that it is allowed to connect and speak there, and that your Internet connection works, then try again.</value>
+  </data>
+  <data name="BroadcastConnectionLost" xml:space="preserve">
+    <value>The connection to Discord was lost: the broadcast has stopped. Sound keeps playing on this device.</value>
+  </data>
+  <data name="BroadcastCaptureStopped" xml:space="preserve">
+    <value>Windows interrupted the sound capture: the broadcast has stopped. Sound keeps playing on this device.</value>
+  </data>
+  <data name="BroadcastSecretNotSaved" xml:space="preserve">
+    <value>The secret code could not be saved: you will be asked for it again next time. You can still broadcast.</value>
+  </data>
 </root>

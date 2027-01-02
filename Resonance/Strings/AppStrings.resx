@@ -1283,4 +1283,43 @@
   <data name="FreeSceneEmptyAdd" xml:space="preserve">
     <value>+ Ajouter des sons</value>
   </data>
+  <data name="BroadcastStateStopped" xml:space="preserve">
+    <value>Diffusion Discord arrêtée : cliquez pour la lancer</value>
+  </data>
+  <data name="BroadcastStateConnecting" xml:space="preserve">
+    <value>Connexion à Discord en cours : cliquez pour l'arrêter</value>
+  </data>
+  <data name="BroadcastStateLive" xml:space="preserve">
+    <value>Diffusion en cours dans Discord : cliquez pour l'arrêter</value>
+  </data>
+  <data name="BroadcastSecretTitle" xml:space="preserve">
+    <value>Code secret du bot</value>
+  </data>
+  <data name="BroadcastSecretPrompt" xml:space="preserve">
+    <value>Collez le code secret de votre bot Discord (« Token »). Il reste sur cet appareil, dans un stockage protégé.</value>
+  </data>
+  <data name="BroadcastChooseChannel" xml:space="preserve">
+    <value>Choisir un salon vocal</value>
+  </data>
+  <data name="BroadcastBotRefused" xml:space="preserve">
+    <value>Discord a refusé le code secret du bot. Copiez-le de nouveau chez Discord, puis collez-le ici.</value>
+  </data>
+  <data name="BroadcastUnreachable" xml:space="preserve">
+    <value>Discord ne répond pas. Vérifiez votre connexion Internet, puis réessayez.</value>
+  </data>
+  <data name="BroadcastNoChannel" xml:space="preserve">
+    <value>Le bot ne voit aucun salon vocal. Invitez-le sur un serveur Discord qui en a un, puis réessayez.</value>
+  </data>
+  <data name="BroadcastJoinFailed" xml:space="preserve">
+    <value>Le bot n'a pas pu rejoindre ce salon. Vérifiez qu'il a le droit de s'y connecter et d'y parler, et que votre connexion Internet fonctionne, puis réessayez.</value>
+  </data>
+  <data name="BroadcastConnectionLost" xml:space="preserve">
+    <value>La connexion à Discord a coupé : la diffusion est arrêtée. Le son continue sur cet appareil.</value>
+  </data>
+  <data name="BroadcastCaptureStopped" xml:space="preserve">
+    <value>Windows a interrompu la capture du son : la diffusion est arrêtée. Le son continue sur cet appareil.</value>
+  </data>
+  <data name="BroadcastSecretNotSaved" xml:space="preserve">
+    <value>Le code secret n'a pas pu être enregistré : il sera redemandé la prochaine fois. Vous pouvez tout de même diffuser.</value>
+  </data>
 </root>

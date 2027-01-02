@@ -82,13 +82,13 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
 **Interfaces:**
 - Produces: les références de paquets de la cible Windows, sous la condition `$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'`.
 
-- [ ] **Step 1: écrire `build.ps1`** : clone l'étiquette `3.20.2` de `discord-net/Discord.Net` dans un dossier temporaire, applique les deux correctifs, puis lance `dotnet pack -c Release -p:TargetFrameworks=net10.0 -p:Version=3.20.2-resonance.1` sur les quatre projets (`tools/Discord.Net.Dave` compris), vers `tools/discord-net/packages`. Il s'arrête à la première erreur.
-- [ ] **Step 2: lancer le script** et constater les quatre `.nupkg`, chacun avec `lib/net10.0/<nom>.dll`.
-- [ ] **Step 3: écrire `nuget.config`** : sources `nuget.org` et `tools/discord-net/packages`, avec `packageSourceMapping` : `Discord.Net.*` ne vient que du dossier local, `*` vient de `nuget.org`.
-- [ ] **Step 4: ajouter les références** à `Resonance.csproj`, avec en commentaire la raison de l'épinglage de `libdave` et celle des paquets locaux.
-- [ ] **Step 5: écrire `THIRD-PARTY-NOTICES.txt`** : licence de Discord.Net, NAudio, libdave, libsodium et Opus, recopiée de chaque paquet ou de son dépôt ; le fichier est copié à côté de l'exe. `README.md` du dossier dit quand le supprimer : dès qu'une version publiée de Discord.Net contient les PR 3288 et 3306.
-- [ ] **Step 6: compiler** : `dotnet build Resonance/Resonance.csproj -c Release -f net10.0-windows10.0.19041.0` réussit, et `libdave.dll`, `libsodium.dll` et `opus.dll` sont dans la sortie. Même commande avec `-f net10.0-android` : aucune de ces DLL.
-- [ ] **Step 7: commiter**
+- [x] **Step 1: écrire `build.ps1`** : clone l'étiquette `3.20.2` de `discord-net/Discord.Net` dans un dossier temporaire, applique les deux correctifs, puis lance `dotnet pack -c Release -p:TargetFrameworks=net10.0 -p:Version=3.20.2-resonance.1` sur les quatre projets (`tools/Discord.Net.Dave` compris), vers `tools/discord-net/packages`. Il s'arrête à la première erreur.
+- [x] **Step 2: lancer le script** et constater les quatre `.nupkg`, chacun avec `lib/net10.0/<nom>.dll`.
+- [x] **Step 3: écrire `nuget.config`** : sources `nuget.org` et `tools/discord-net/packages`, avec `packageSourceMapping` : `Discord.Net.*` ne vient que du dossier local, `*` vient de `nuget.org`.
+- [x] **Step 4: ajouter les références** à `Resonance.csproj`, avec en commentaire la raison de l'épinglage de `libdave` et celle des paquets locaux.
+- [x] **Step 5: écrire `THIRD-PARTY-NOTICES.txt`** : licence de Discord.Net, NAudio, libdave, libsodium et Opus, recopiée de chaque paquet ou de son dépôt ; le fichier est copié à côté de l'exe. `README.md` du dossier dit quand le supprimer : dès qu'une version publiée de Discord.Net contient les PR 3288 et 3306.
+- [x] **Step 6: compiler** : `dotnet build Resonance/Resonance.csproj -c Release -f net10.0-windows10.0.19041.0` réussit, et `libdave.dll`, `libsodium.dll` et `opus.dll` sont dans la sortie. Même commande avec `-f net10.0-android` : aucune de ces DLL.
+- [x] **Step 7: commiter**
 
 ### Task 2: blocs de son et code secret
 
@@ -104,16 +104,16 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
 - Produces: `static BotSecret? BotSecret.Parse(string? text)` ; `string Reveal()` ; `ToString()` rend `"***"`.
 - Produces: `static void SecretRedactor.Protect(BotSecret secret)`, `static string SecretRedactor.Redact(string text)`.
 
-- [ ] **Step 1: écrire les tests**
+- [x] **Step 1: écrire les tests**
   - `Push_KeepsTheRemainder` : 5 000 octets puis 2 680 octets donnent 1 bloc, puis 1 bloc ; les octets sortent dans l'ordre.
   - `Push_LargeBuffer_GivesSeveralFrames` : 11 520 octets donnent 3 blocs ; un envoi vide n'en donne aucun.
   - `Parse_TrimsPastedText` : `" abc.def\r\n"` donne `Reveal() == "abc.def"` ; `null`, `""` et `"  "` donnent `null`.
   - `ToString_HidesTheSecret` : `$"{secret}"` vaut `"***"`.
   - `Redact_RemovesAProtectedSecret` : le texte `"token abc.def refused"` devient `"token *** refused"` ; un texte sans secret est inchangé.
-- [ ] **Step 2: lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --filter "FullyQualifiedName~Broadcast|FullyQualifiedName~BotSecret"` et constater l'échec de compilation.
-- [ ] **Step 3: écrire les trois types.**
-- [ ] **Step 4: faire passer chaque ligne de `CrashLogger.Log` par `SecretRedactor.Redact`.** « Nous écrire » lit ce journal : il est couvert du même coup.
-- [ ] **Step 5: relancer les tests**, constater le succès, puis commiter.
+- [x] **Step 2: lancer** `dotnet test Resonance.Tests/Resonance.Tests.csproj -c Release --filter "FullyQualifiedName~Broadcast|FullyQualifiedName~BotSecret"` et constater l'échec de compilation.
+- [x] **Step 3: écrire les trois types.**
+- [x] **Step 4: faire passer chaque ligne de `CrashLogger.Log` par `SecretRedactor.Redact`.** « Nous écrire » lit ce journal : il est couvert du même coup.
+- [x] **Step 5: relancer les tests**, constater le succès, puis commiter.
 
 ### Task 3: session de diffusion
 
@@ -131,7 +131,7 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
   - `interface IAppAudioSource` : `IAsyncEnumerable<byte[]> ReadFramesAsync(CancellationToken ct)`
   - `BroadcastSession(IVoiceLink link, IAppAudioSource source)` : `BroadcastState State`, `event Action<BroadcastState>? StateChanged`, `event Action<BroadcastFailure>? Failed`, `Task StartAsync(VoiceChannelRef channel)`, `Task StopAsync()`
 
-- [ ] **Step 1: écrire les tests**
+- [x] **Step 1: écrire les tests**
   - `Start_GoesThroughConnectingThenLive` : états reçus `[Connecting, Live]`.
   - `Live_SendsEveryFrameInOrder` : trois blocs de la source arrivent à la liaison, dans l'ordre.
   - `Start_Twice_JoinsOnce` : deux appels simultanés, `JoinCount == 1`.
@@ -139,9 +139,9 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
   - `Stop_WhileConnecting_NeverGoesLive` : `Live` n'apparaît pas, `LeaveCount == 1`.
   - `CaptureEnds_StopsAndReports` : `Failed` reçoit `CaptureStopped`, `State == Stopped`.
   - `Dropped_StopsAndReports` : `Failed` reçoit `ConnectionLost` (remplacé à la tâche 8).
-- [ ] **Step 2: lancer les tests** et constater l'échec.
-- [ ] **Step 3: écrire `BroadcastSession`.** Les événements partent du fil de travail ; l'écran revient lui-même sur le fil principal.
-- [ ] **Step 4: relancer**, constater le succès, commiter.
+- [x] **Step 2: lancer les tests** et constater l'échec.
+- [x] **Step 3: écrire `BroadcastSession`.** Les événements partent du fil de travail ; l'écran revient lui-même sur le fil principal.
+- [x] **Step 4: relancer**, constater le succès, commiter.
 
 ### Task 4: capture et liaison sur Windows
 
@@ -154,10 +154,10 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
 - Consumes: `AudioFramer`, `BotSecret`, `IVoiceLink`, `IAppAudioSource`, `VoiceChannelRef`, `LoginOutcome`.
 - Produces: `static bool ProcessAudioSource.IsSupported` (build 19041 ou plus) ; les deux classes, avec un constructeur sans paramètre.
 
-- [ ] **Step 1: écrire `ProcessAudioSource`** : `WasapiRecorderBuilder().WithProcessLoopback((uint)Environment.ProcessId, ProcessLoopbackMode.IncludeTargetProcessTree)`, format des contraintes globales. File de 10 blocs qui jette le plus ancien, pour ne pas accumuler de retard.
-- [ ] **Step 2: écrire `DiscordVoiceLink`** : intentions `Guilds | GuildVoiceStates`, `EnableVoiceDaveEncryption = true`, `CreatePCMStream(AudioApplication.Music, bitrate: 128 * 1024, bufferMillis: 100)`. `HttpException` 401 et `ArgumentException` à la connexion rendent `Refused` ; les autres échecs et 30 s sans réponse rendent `Unreachable`. Les salons sont triés par serveur puis par position, sans les salons de conférence. `LoginAsync` appelle `SecretRedactor.Protect` avant toute autre chose.
-- [ ] **Step 3: journal** : seuls les avertissements et erreurs de Discord.Net vont dans `crash.log`, sans la trace native de `libdave`.
-- [ ] **Step 4: compiler** la cible Windows en Release, sans avertissement nouveau, puis commiter.
+- [x] **Step 1: écrire `ProcessAudioSource`** : `WasapiRecorderBuilder().WithProcessLoopback((uint)Environment.ProcessId, ProcessLoopbackMode.IncludeTargetProcessTree)`, format des contraintes globales. File de 10 blocs qui jette le plus ancien, pour ne pas accumuler de retard.
+- [x] **Step 2: écrire `DiscordVoiceLink`** : intentions `Guilds | GuildVoiceStates`, `EnableVoiceDaveEncryption = true`, `CreatePCMStream(AudioApplication.Music, bitrate: 128 * 1024, bufferMillis: 100)`. `HttpException` 401 et `ArgumentException` à la connexion rendent `Refused` ; les autres échecs et 30 s sans réponse rendent `Unreachable`. Les salons sont triés par serveur puis par position, sans les salons de conférence. `LoginAsync` appelle `SecretRedactor.Protect` avant toute autre chose.
+- [x] **Step 3: journal** : seuls les avertissements et erreurs de Discord.Net vont dans `crash.log`, sans la trace native de `libdave`.
+- [x] **Step 4: compiler** la cible Windows en Release, sans avertissement nouveau, puis commiter.
 
 ### Task 5: bouton du mixeur
 
@@ -173,11 +173,11 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
 - Produces: `interface IBotSecretStore` : `Task<BotSecret?> ReadAsync()`, `Task SaveAsync(BotSecret secret)`, `Task DeleteAsync()` (clé `discord_bot_secret` de `SecureStorage`).
 - Produces: `AudioMixerViewModel.Broadcast`, un `BroadcastViewModel?` nul hors de Windows ou si `IsSupported` est faux ; `ToggleCommand`, `BroadcastState State`.
 
-- [ ] **Step 1: enregistrer les services** dans `MauiProgram`, sous `#if WINDOWS`.
-- [ ] **Step 2: ajouter le bouton** entre « tout arrêter » et le volume général, avec `BrandFont.Discord`, présent seulement si `Broadcast` n'est pas nul. Trois aspects : discret (arrêté), clignotant (en connexion), vert `#7FD38B` (en diffusion). L'infobulle et la lecture d'écran disent l'état.
-- [ ] **Step 3: premier clic sans code** : boîte de saisie masquée du code secret. Le code n'est enregistré que si Discord l'accepte. Puis liste des salons, « serveur / salon ».
-- [ ] **Step 4: erreurs** : code refusé, Discord injoignable, aucun salon visible, connexion perdue, capture arrêtée. Un message par cas, en français et en anglais.
-- [ ] **Step 5: vérifier** : essai de la ligne **Try it** par l'utilisateur ; sur l'émulateur Android, le mixeur est inchangé. Commiter.
+- [x] **Step 1: enregistrer les services** dans `MauiProgram`, sous `#if WINDOWS`.
+- [x] **Step 2: ajouter le bouton** entre « tout arrêter » et le volume général, avec `BrandFont.Discord`, présent seulement si `Broadcast` n'est pas nul. Trois aspects : discret (arrêté), clignotant (en connexion), vert `#7FD38B` (en diffusion). L'infobulle et la lecture d'écran disent l'état.
+- [x] **Step 3: premier clic sans code** : boîte de saisie masquée du code secret. Le code n'est enregistré que si Discord l'accepte. Puis liste des salons, « serveur / salon ».
+- [x] **Step 4: erreurs** : code refusé, Discord injoignable, aucun salon visible, connexion perdue, capture arrêtée. Un message par cas, en français et en anglais.
+- [x] **Step 5: vérifier** : essai de la ligne **Try it** par l'utilisateur ; sur l'émulateur Android, le mixeur est inchangé. Commiter.
 
 ---
 
@@ -294,4 +294,5 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
 - [ ] **Step 1: essayer la version installeur et la version Store** : produire les deux avec les commandes de `Deploy/Build-Release.ps1`, sans rien publier, et contrôler que la diffusion marche dans chacune. Le MSIX s'enregistre en mode développeur avec `Add-AppxPackage -Register`.
 - [ ] **Step 2: spec** : retirer « l'appli ne les applique pas encore » de la section DIS et « à venir » de TRV-01.
 - [ ] **Step 3: textes publics** : le README cite la fonction (Windows). La page de confidentialité dit que le son part chez Discord seulement quand l'utilisateur lance la diffusion, et que le code du bot reste sur l'appareil.
-- [ ] **Step 4: commiter**
+- [ ] **Step 4: notices tierces** : ajouter à `THIRD-PARTY-NOTICES.txt` les licences de Newtonsoft.Json et de ce que `libdave.dll` embarque (mlspp, nlohmann/json et sa bibliothèque TLS, à identifier), et de toute autre dépendance livrée par ces paquets.
+- [ ] **Step 5: commiter**
