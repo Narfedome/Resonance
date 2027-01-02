@@ -73,9 +73,22 @@ public class BroadcastSessionTests
     [Fact]
     public async Task Start_WhenJoinFails_ReturnsToStopped()
     {
+        // StartAsync rend l'erreur avant la fin du travail de la session. La valeur posée pendant la sortie du
+        // salon disparaît du fil de travail quand ce travail rend la main : plus rien ne peut être notifié.
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = new AsyncLocal<bool>(change =>
+        {
+            if (change.PreviousValue && !change.CurrentValue) ended.TrySetResult();
+        });
+        _link.OnLeave = () =>
+        {
+            running.Value = true;
+            return Task.CompletedTask;
+        };
         _link.OnJoin = _ => throw new InvalidOperationException("salon plein");
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _session.StartAsync(Tavern).Soon());
+        await ended.Task.Soon();
 
         Assert.Equal("salon plein", error.Message);
         Assert.Equal(BroadcastState.Stopped, _session.State);
@@ -307,15 +320,7 @@ public class BroadcastSessionTests
         _source.Push([1]);
         await sending.Task.Soon();
 
-        if (dropped)
-        {
-            _link.Drop();
-            await _failed.WaitAsync().Soon();
-        }
-        else
-        {
-            await _session.StopAsync().Soon();
-        }
+        await StopOrDropAsync(dropped);
 
         Assert.Empty(_logged);
     }
@@ -329,15 +334,7 @@ public class BroadcastSessionTests
         _source.Push([1]);
         await _link.NextSentAsync();
 
-        if (dropped)
-        {
-            _link.Drop();
-            await _failed.WaitAsync().Soon();
-        }
-        else
-        {
-            await _session.StopAsync().Soon();
-        }
+        await StopOrDropAsync(dropped);
 
         Assert.Empty(_logged);
     }
@@ -374,6 +371,20 @@ public class BroadcastSessionTests
         await _session.StartAsync(Tavern).Soon();
 
         Assert.Equal(["abonné en panne : Connecting", "abonné en panne : Live"], _logged);
+    }
+
+    /// <summary>Coupe la liaison et attend la panne, ou arrête la session.</summary>
+    private async Task StopOrDropAsync(bool dropped)
+    {
+        if (dropped)
+        {
+            _link.Drop();
+            await _failed.WaitAsync().Soon();
+        }
+        else
+        {
+            await _session.StopAsync().Soon();
+        }
     }
 
     private async Task AssertBroadcastsAgainAsync()
