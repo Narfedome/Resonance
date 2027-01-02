@@ -95,6 +95,9 @@ internal sealed class DiscordVoiceLink : IVoiceLink
             .SelectMany(guild => guild.VoiceChannels
                 // Un salon de conférence est aussi un salon vocal pour Discord.Net.
                 .Where(channel => channel is not SocketStageChannel)
+                // Discord envoie aussi les salons interdits au bot. CurrentUser est nul un court instant quand un
+                // serveur arrive en retard : Discord.Net range ses salons avant ses membres.
+                .Where(channel => guild.CurrentUser?.GetPermissions(channel).ViewChannel == true)
                 .OrderBy(channel => channel.Position)
                 .Select(channel => new VoiceChannelRef(guild.Id, channel.Id, guild.Name, channel.Name)))
             .ToList();
