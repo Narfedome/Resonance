@@ -95,23 +95,27 @@ namespace Resonance.Features.AudioMixer
         private async Task<string?> ConnectBotAsync(CancellationToken ct)
         {
             var stored = await ReadSecretAsync();
+            ct.ThrowIfCancellationRequested();
             var secret = stored ?? await AskSecretAsync();
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
-                switch (await _link.LoginAsync(secret, ct))
+                var outcome = await _link.LoginAsync(secret, ct);
+                if (outcome == LoginOutcome.Accepted)
                 {
-                    case LoginOutcome.Accepted:
-                        if (secret != stored)
-                            await SaveSecretAsync(secret);
-                        return null;
-                    case LoginOutcome.Refused:
-                        await ShowFailureAsync("BroadcastBotRefused");
-                        secret = await AskSecretAsync();
-                        break;
-                    default:
-                        return "BroadcastUnreachable";
+                    // Même si l'arrêt vient d'être demandé : ce code est bon, inutile de le redemander.
+                    if (secret != stored)
+                        await SaveSecretAsync(secret);
+                    return null;
                 }
+
+                // La liaison peut finir de se fermer, puis rendre son échec malgré un arrêt demandé entre-temps.
+                ct.ThrowIfCancellationRequested();
+                if (outcome == LoginOutcome.Unreachable) return "BroadcastUnreachable";
+
+                await ShowFailureAsync("BroadcastBotRefused");
+                ct.ThrowIfCancellationRequested();
+                secret = await AskSecretAsync();
             }
         }
 
@@ -123,11 +127,13 @@ namespace Resonance.Features.AudioMixer
             {
                 channels = await _link.GetChannelsAsync(ct);
             }
-            catch (Exception e) when (!ct.IsCancellationRequested)
+            catch (Exception e)
             {
+                ct.ThrowIfCancellationRequested();
                 CrashLogger.LogException("BroadcastViewModel.GetChannelsAsync", e);
                 return "BroadcastUnreachable";
             }
+            ct.ThrowIfCancellationRequested();
             if (channels.Count == 0) return "BroadcastNoChannel";
 
             var index = await ShowActionSheetIndexAsync(

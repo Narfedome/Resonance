@@ -113,7 +113,8 @@ namespace Resonance
             {
                 builder.Services.AddSingleton<IVoiceLink, Platforms.Windows.Broadcast.DiscordVoiceLink>();
                 builder.Services.AddSingleton<IAppAudioSource, Platforms.Windows.Broadcast.ProcessAudioSource>();
-                builder.Services.AddSingleton<BroadcastSession>();
+                builder.Services.AddSingleton(sp => new BroadcastSession(
+                    sp.GetRequiredService<IVoiceLink>(), sp.GetRequiredService<IAppAudioSource>(), CrashLogger.LogException));
                 builder.Services.AddSingleton<IBotSecretStore, BotSecretStore>();
                 builder.Services.AddSingleton<BroadcastViewModel>();
             }

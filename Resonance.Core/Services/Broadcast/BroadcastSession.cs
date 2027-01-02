@@ -12,14 +12,18 @@ namespace Resonance.Services.Broadcast
     {
         private readonly IVoiceLink _link;
         private readonly IAppAudioSource _source;
+        private readonly Action<string, Exception>? _logError;
         private readonly object _lock = new();
         private volatile BroadcastState _state;
         private volatile Run? _run;
 
-        public BroadcastSession(IVoiceLink link, IAppAudioSource source)
+        /// <param name="logError">Reçoit l'étape et l'erreur de chaque panne que la session absorbe : ses appelants
+        /// n'en voient que le résultat.</param>
+        public BroadcastSession(IVoiceLink link, IAppAudioSource source, Action<string, Exception>? logError = null)
         {
             _link = link;
             _source = source;
+            _logError = logError;
             _link.Dropped += () => OnConnectionLost(_run);
         }
 
@@ -85,9 +89,10 @@ namespace Resonance.Services.Broadcast
             {
                 await _link.LeaveAsync();
             }
-            catch
+            catch (Exception e)
             {
                 // Le salon est perdu de toute façon, et l'arrêt doit aboutir.
+                LogError("sortie du salon", e);
             }
 
             lock (_lock)
@@ -113,15 +118,16 @@ namespace Resonance.Services.Broadcast
         }
 
         /// <summary>Un abonné qui lève une exception ne change pas le déroulement de la session.</summary>
-        private static void Notify<T>(Action<T>? subscribers, T value)
+        private void Notify<T>(Action<T>? subscribers, T value)
         {
             try
             {
                 subscribers?.Invoke(value);
             }
-            catch
+            catch (Exception e)
             {
                 // L'erreur est celle de l'abonné : la diffusion et l'arrêt doivent aboutir.
+                LogError("abonné", e);
             }
         }
 
@@ -156,19 +162,30 @@ namespace Resonance.Services.Broadcast
                     {
                         await _link.SendAsync(frame, run.Sending.Token);
                     }
-                    catch
+                    catch (Exception e)
                     {
+                        // Avant OnConnectionLost, qui annule lui-même l'envoi.
+                        LogUnlessCancelled("envoi", e, run);
                         OnConnectionLost(run);
                         break;
                     }
                 }
             }
-            catch
+            catch (Exception e)
             {
-                // Fin de la capture ou annulation : la suite les distingue.
+                LogUnlessCancelled("capture", e, run);
             }
             return run.ConnectionLost ? BroadcastFailure.ConnectionLost : BroadcastFailure.CaptureStopped;
         }
+
+        /// <summary>L'annulation par un arrêt demandé ou par une coupure déjà signalée n'est pas une panne.</summary>
+        private void LogUnlessCancelled(string step, Exception error, Run run)
+        {
+            if (error is OperationCanceledException && run.Sending.IsCancellationRequested) return;
+            LogError(step, error);
+        }
+
+        private void LogError(string step, Exception error) => _logError?.Invoke($"BroadcastSession.{step}", error);
 
         /// <summary>Une diffusion, du démarrage à l'arrêt.</summary>
         private sealed class Run

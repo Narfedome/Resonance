@@ -1311,7 +1311,7 @@
     <value>The bot cannot see any voice channel. Invite it to a Discord server that has one, then try again.</value>
   </data>
   <data name="BroadcastJoinFailed" xml:space="preserve">
-    <value>The bot could not join this channel. Check that it is allowed to connect and speak there, then try again.</value>
+    <value>The bot could not join this channel. Check that it is allowed to connect and speak there, and that your Internet connection works, then try again.</value>
   </data>
   <data name="BroadcastConnectionLost" xml:space="preserve">
     <value>The connection to Discord was lost: the broadcast has stopped. Sound keeps playing on this device.</value>

@@ -1311,7 +1311,7 @@
     <value>Le bot ne voit aucun salon vocal. Invitez-le sur un serveur Discord qui en a un, puis réessayez.</value>
   </data>
   <data name="BroadcastJoinFailed" xml:space="preserve">
-    <value>Le bot n'a pas pu rejoindre ce salon. Vérifiez qu'il a le droit de s'y connecter et d'y parler, puis réessayez.</value>
+    <value>Le bot n'a pas pu rejoindre ce salon. Vérifiez qu'il a le droit de s'y connecter et d'y parler, et que votre connexion Internet fonctionne, puis réessayez.</value>
   </data>
   <data name="BroadcastConnectionLost" xml:space="preserve">
     <value>La connexion à Discord a coupé : la diffusion est arrêtée. Le son continue sur cet appareil.</value>

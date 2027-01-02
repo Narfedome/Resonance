@@ -13,13 +13,14 @@ public class BroadcastSessionTests
     private readonly FakeAudioSource _source = new();
     private readonly ConcurrentQueue<BroadcastState> _states = new();
     private readonly ConcurrentQueue<BroadcastFailure> _failures = new();
+    private readonly ConcurrentQueue<string> _logged = new();
     private readonly SemaphoreSlim _failed = new(0);
     private readonly BroadcastSession _session;
     private BroadcastState _stateOnFailure = BroadcastState.Live;
 
     public BroadcastSessionTests()
     {
-        _session = new BroadcastSession(_link, _source);
+        _session = new BroadcastSession(_link, _source, (_, error) => _logged.Enqueue(error.Message));
         _session.StateChanged += _states.Enqueue;
         _session.Failed += failure =>
         {
@@ -173,7 +174,7 @@ public class BroadcastSessionTests
     [Fact]
     public async Task SendFails_CountsAsALostConnection()
     {
-        _link.OnSend = () => throw new IOException("flux fermé");
+        _link.OnSend = _ => throw new IOException("flux fermé");
         await _session.StartAsync(Tavern).Soon();
 
         _source.Push([1]);
@@ -279,6 +280,102 @@ public class BroadcastSessionTests
         Assert.Equal([BroadcastFailure.ConnectionLost], _failures);
     }
 
+    [Fact]
+    public async Task CaptureFails_LogsTheCause()
+    {
+        await _session.StartAsync(Tavern).Soon();
+
+        _source.End(new InvalidOperationException("périphérique retiré"));
+        await _failed.WaitAsync().Soon();
+
+        Assert.Equal(["périphérique retiré"], _logged);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StopOrDrop_LogsNoCancellation(bool dropped)
+    {
+        // L'envoi en cours est annulé lui aussi, comme celui d'une vraie liaison.
+        var sending = new TaskCompletionSource();
+        _link.OnSend = ct =>
+        {
+            sending.SetResult();
+            return Task.Delay(Timeout.Infinite, ct);
+        };
+        await _session.StartAsync(Tavern).Soon();
+        _source.Push([1]);
+        await sending.Task.Soon();
+
+        if (dropped)
+        {
+            _link.Drop();
+            await _failed.WaitAsync().Soon();
+        }
+        else
+        {
+            await _session.StopAsync().Soon();
+        }
+
+        Assert.Empty(_logged);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StopOrDrop_WhileWaitingForSound_LogsNoCancellation(bool dropped)
+    {
+        await _session.StartAsync(Tavern).Soon();
+        _source.Push([1]);
+        await _link.NextSentAsync();
+
+        if (dropped)
+        {
+            _link.Drop();
+            await _failed.WaitAsync().Soon();
+        }
+        else
+        {
+            await _session.StopAsync().Soon();
+        }
+
+        Assert.Empty(_logged);
+    }
+
+    [Fact]
+    public async Task SendFails_LogsTheCause()
+    {
+        // Un envoi trop long est annulé par la liaison elle-même : c'est une panne, pas un arrêt demandé.
+        _link.OnSend = _ => throw new OperationCanceledException("envoi trop long");
+        await _session.StartAsync(Tavern).Soon();
+
+        _source.Push([1]);
+        await _failed.WaitAsync().Soon();
+
+        Assert.Equal(["envoi trop long"], _logged);
+    }
+
+    [Fact]
+    public async Task LeaveFails_LogsTheCause()
+    {
+        _link.OnLeave = () => throw new IOException("déjà déconnecté");
+        await _session.StartAsync(Tavern).Soon();
+
+        await _session.StopAsync().Soon();
+
+        Assert.Equal(["déjà déconnecté"], _logged);
+    }
+
+    [Fact]
+    public async Task SubscriberThatThrows_IsLogged()
+    {
+        _session.StateChanged += state => throw new InvalidOperationException($"abonné en panne : {state}");
+
+        await _session.StartAsync(Tavern).Soon();
+
+        Assert.Equal(["abonné en panne : Connecting", "abonné en panne : Live"], _logged);
+    }
+
     private async Task AssertBroadcastsAgainAsync()
     {
         await _session.StartAsync(Tavern).Soon();
@@ -349,7 +446,7 @@ internal sealed class FakeVoiceLink : IVoiceLink
     public event Action? Dropped;
 
     public Func<CancellationToken, Task> OnJoin { get; set; } = _ => Task.CompletedTask;
-    public Func<Task> OnSend { get; set; } = () => Task.CompletedTask;
+    public Func<CancellationToken, Task> OnSend { get; set; } = _ => Task.CompletedTask;
     public Func<Task> OnLeave { get; set; } = () => Task.CompletedTask;
 
     public VoiceChannelRef? Joined { get; private set; }
@@ -369,7 +466,7 @@ internal sealed class FakeVoiceLink : IVoiceLink
 
     public async ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken ct)
     {
-        await OnSend();
+        await OnSend(ct);
         _sent.Writer.TryWrite(frame.ToArray());
     }
 
