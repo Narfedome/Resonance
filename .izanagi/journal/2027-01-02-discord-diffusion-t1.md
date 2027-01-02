@@ -53,3 +53,4 @@
 - Round 2 : 0 Important sur les trois axes, 1 Nit. Revue convergée en 2 tours, niveau high.
 - Nit laissé à la tâche 8, qui change `RunAsync` : le commentaire de `BroadcastSessionTests.cs:76-77` n'est vrai que tant que `RunAsync` n'attend rien après la sortie du salon.
 - Essai réel, à contrôler en plus : un salon privé pour le bot n'apparaît pas dans la liste.
+- Contrôle Android sur l'émulateur `r8test` : mixeur avant et après la tranche, 0 pixel de différence hors barre d'état ; les trois boutons répondent sans plantage. Reste l'essai réel sur Windows.
