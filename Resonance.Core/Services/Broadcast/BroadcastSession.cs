@@ -61,7 +61,7 @@ namespace Resonance.Services.Broadcast
 
         private async Task RunAsync(Run run, VoiceChannelRef channel)
         {
-            StateChanged?.Invoke(BroadcastState.Connecting);
+            Notify(StateChanged, BroadcastState.Connecting);
 
             BroadcastFailure? failure = null;
             Exception? joinError = null;
@@ -76,7 +76,7 @@ namespace Resonance.Services.Broadcast
 
             if (joinError is null && TryGoLive(run))
             {
-                StateChanged?.Invoke(BroadcastState.Live);
+                Notify(StateChanged, BroadcastState.Live);
                 run.Started.SetResult();
                 failure = await PumpAsync(run);
             }
@@ -101,7 +101,7 @@ namespace Resonance.Services.Broadcast
                 _state = BroadcastState.Stopped;
                 _run = null;
             }
-            StateChanged?.Invoke(BroadcastState.Stopped);
+            Notify(StateChanged, BroadcastState.Stopped);
 
             if (joinError is not null)
                 run.Started.SetException(joinError);
@@ -109,7 +109,20 @@ namespace Resonance.Services.Broadcast
                 run.Started.TrySetResult();
 
             if (failure is { } reported)
-                Failed?.Invoke(reported);
+                Notify(Failed, reported);
+        }
+
+        /// <summary>Un abonné qui lève une exception ne change pas le déroulement de la session.</summary>
+        private static void Notify<T>(Action<T>? subscribers, T value)
+        {
+            try
+            {
+                subscribers?.Invoke(value);
+            }
+            catch
+            {
+                // L'erreur est celle de l'abonné : la diffusion et l'arrêt doivent aboutir.
+            }
         }
 
         private bool TryGoLive(Run run)

@@ -289,6 +289,53 @@ public class BroadcastSessionTests
         await _session.StopAsync().Soon();
         Assert.Equal(BroadcastState.Stopped, _session.State);
     }
+
+    [Fact]
+    public async Task Start_ReadsTheSourceOnlyOnceTheChannelIsJoined()
+    {
+        var joinCalled = new TaskCompletionSource();
+        var joining = new TaskCompletionSource();
+        _link.OnJoin = _ =>
+        {
+            joinCalled.SetResult();
+            return joining.Task;
+        };
+        VoiceChannelRef? joinedWhenReadingStarts = null;
+        _source.OnRead = () => joinedWhenReadingStarts = _link.Joined;
+
+        var start = _session.StartAsync(Tavern);
+        await joinCalled.Task.Soon();
+        Assert.False(_source.IsReading);
+        joining.SetResult();
+        await start.Soon();
+        _source.Push([1]);
+        await _link.NextSentAsync();
+
+        Assert.Equal(Tavern, joinedWhenReadingStarts);
+    }
+
+    [Fact]
+    public async Task SubscriberThatThrows_DoesNotDisturbTheSession()
+    {
+        _session.StateChanged += state => throw new InvalidOperationException($"abonné en panne : {state}");
+        _session.Failed += failure => throw new InvalidOperationException($"abonné en panne : {failure}");
+
+        await _session.StartAsync(Tavern).Soon();
+        Assert.Equal(BroadcastState.Live, _session.State);
+        _link.Drop();
+        await _failed.WaitAsync().Soon();
+        Assert.Equal(BroadcastState.Stopped, _stateOnFailure);
+        Assert.Equal(1, _link.LeaveCount);
+
+        await AssertBroadcastsAgainAsync();
+        Assert.Equal(2, _link.LeaveCount);
+        Assert.Equal(
+            [
+                BroadcastState.Connecting, BroadcastState.Live, BroadcastState.Stopped,
+                BroadcastState.Connecting, BroadcastState.Live, BroadcastState.Stopped
+            ],
+            _states);
+    }
 }
 
 /// <summary>Liaison factice. <see cref="OnJoin"/>, <see cref="OnSend"/> et <see cref="OnLeave"/> remplacent une
@@ -344,6 +391,9 @@ internal sealed class FakeAudioSource : IAppAudioSource
 
     public bool IsReading { get; private set; }
 
+    /// <summary>Appelé au début de chaque lecture.</summary>
+    public Action OnRead { get; set; } = () => { };
+
     public void Push(byte[] frame) => _capture.Writer.TryWrite(frame);
 
     public void End(Exception? error = null) => _capture.Writer.TryComplete(error);
@@ -351,6 +401,7 @@ internal sealed class FakeAudioSource : IAppAudioSource
     public async IAsyncEnumerable<byte[]> ReadFramesAsync([EnumeratorCancellation] CancellationToken ct)
     {
         IsReading = true;
+        OnRead();
         try
         {
             await foreach (var frame in _capture.Reader.ReadAllAsync(ct))
