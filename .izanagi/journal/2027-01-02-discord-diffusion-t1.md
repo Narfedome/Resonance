@@ -54,3 +54,5 @@
 - Nit laissé à la tâche 8, qui change `RunAsync` : le commentaire de `BroadcastSessionTests.cs:76-77` n'est vrai que tant que `RunAsync` n'attend rien après la sortie du salon.
 - Essai réel, à contrôler en plus : un salon privé pour le bot n'apparaît pas dans la liste.
 - Contrôle Android sur l'émulateur `r8test` : mixeur avant et après la tranche, 0 pixel de différence hors barre d'état ; les trois boutons répondent sans plantage. Reste l'essai réel sur Windows.
+- Essai réel sur Windows par l'utilisateur, le 2027-01-02 : « Oui, ça marche ». Pas de détail donné sur le salon privé ni sur le retour à l'onglet Campagnes.
+Slice 1: merged, 2 review rounds, level high

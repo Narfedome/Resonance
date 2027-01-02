@@ -177,7 +177,7 @@ Cas limites du silence (règle choisie par ce plan : il commence avant la lectur
 - [x] **Step 2: ajouter le bouton** entre « tout arrêter » et le volume général, avec `BrandFont.Discord`, présent seulement si `Broadcast` n'est pas nul. Trois aspects : discret (arrêté), clignotant (en connexion), vert `#7FD38B` (en diffusion). L'infobulle et la lecture d'écran disent l'état.
 - [x] **Step 3: premier clic sans code** : boîte de saisie masquée du code secret. Le code n'est enregistré que si Discord l'accepte. Puis liste des salons, « serveur / salon ».
 - [x] **Step 4: erreurs** : code refusé, Discord injoignable, aucun salon visible, connexion perdue, capture arrêtée. Un message par cas, en français et en anglais.
-- [ ] **Step 5: vérifier** : essai de la ligne **Try it** par l'utilisateur ; sur l'émulateur Android, le mixeur est inchangé. Commiter.
+- [x] **Step 5: vérifier** : essai de la ligne **Try it** par l'utilisateur ; sur l'émulateur Android, le mixeur est inchangé. Commiter.
 
 ---
 
