@@ -11,6 +11,8 @@ La diffusion vers un salon vocal Discord passe par Discord.Net 3.20.2, auquel il
 
 `tools/discord-net/build.ps1`, avec git et le SDK .NET 10 ou plus récent.
 
+Le script s'arrête si l'étiquette `3.20.2` ne pointe plus sur le commit `be2c8de62d27e38c4e886c209eb1fd9fe4fca1f4`, le sien sur GitHub le 2027-01-02 et celui de la copie lue pendant l'essai.
+
 NuGet garde en cache une version déjà restaurée. Si le contenu des paquets change, augmente le numéro (`-resonance.2`) dans `build.ps1` et dans `Resonance/Resonance.csproj`, et supprime les anciens `.nupkg`.
 
 ## Quand supprimer ce dossier
