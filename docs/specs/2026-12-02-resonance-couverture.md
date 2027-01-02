@@ -162,6 +162,26 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 | ECR-08 | `FeedbackTests.Classify`, `FeedbackTests.SendAsync_NetworkFailure_IsRetry`, `FeedbackTests.Enqueue_RoundTripsAllFields` (en partie : l'avertissement et le formulaire resté ouvert ne sont pas observés) |
 | ECR-09 | `FeedbackTests.Flush_SendsOldestFirst_AndEmptiesQueue`, `FeedbackTests.Flush_StopsAtFirstTransientFailure_AndKeepsTheRest`, `FeedbackTests.Flush_DeletesUnreadableFile` (en partie : le renvoi au lancement sans bloquer le démarrage n'est pas observé) |
 
+## Diffusion Discord (`DIS`)
+
+Règles à livrer par le jalon « diffusion Discord » : aucune n'a encore de test.
+
+| Règle | Tests |
+|---|---|
+| DIS-01 | à venir |
+| DIS-02 | à venir |
+| DIS-03 | à venir |
+| DIS-04 | à venir |
+| DIS-05 | à venir |
+| DIS-06 | à venir |
+| DIS-07 | à venir |
+| DIS-08 | à venir |
+| DIS-09 | à venir |
+| DIS-10 | à venir |
+| DIS-11 | à venir |
+| DIS-12 | à venir |
+| DIS-13 | à venir |
+
 ## Transverses (`TRV`)
 
 | Règle | Tests |
