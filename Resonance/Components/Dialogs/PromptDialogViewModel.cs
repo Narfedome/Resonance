@@ -26,9 +26,13 @@ namespace Resonance.Components.Dialogs
         [ObservableProperty]
         private string cancelLabel = string.Empty;
 
+        /// <summary>Saisie masquée, pour un code secret.</summary>
+        [ObservableProperty]
+        private bool isPassword;
+
         public bool HasMessage => !string.IsNullOrEmpty(Message);
 
-        public PromptDialogViewModel(string title, string message, string placeholder, string initialValue, string confirmLabel, string cancelLabel)
+        public PromptDialogViewModel(string title, string message, string placeholder, string initialValue, string confirmLabel, string cancelLabel, bool isPassword = false)
         {
             Title = title;
             Message = message;
@@ -36,6 +40,7 @@ namespace Resonance.Components.Dialogs
             Text = initialValue;
             ConfirmLabel = confirmLabel;
             CancelLabel = cancelLabel;
+            IsPassword = isPassword;
         }
 
         [RelayCommand]

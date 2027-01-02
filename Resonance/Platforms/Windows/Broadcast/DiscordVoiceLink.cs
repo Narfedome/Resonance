@@ -40,8 +40,9 @@ internal sealed class DiscordVoiceLink : IVoiceLink
                 await WithinConnectTimeoutAsync(ReadyClientAsync, ct);
                 return LoginOutcome.Accepted;
             }
-            catch (TimeoutException)
+            catch (TimeoutException e)
             {
+                CrashLogger.LogException("DiscordVoiceLink.LoginAsync", e);
                 await LogoutAsync();
                 return LoginOutcome.Unreachable;
             }

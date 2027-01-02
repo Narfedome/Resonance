@@ -12,7 +12,7 @@
             Aspect="AspectFit" />
         </Border>
 
-        <Button
+        <Button x:Name="InnerButton"
         Text="{Binding Source={x:Reference root}, Path=Icon}"
         FontFamily="{Binding Source={x:Reference root}, Path=IconFont}"
         FontSize="{Binding Source={x:Reference root}, Path=IconSize}"

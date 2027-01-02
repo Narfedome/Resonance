@@ -23,7 +23,8 @@
             <Label Text="{Binding Message}"
                    IsVisible="{Binding HasMessage}"
                    TextColor="{DynamicResource AppTextMuted}"/>
-            <Entry x:Name="InputEntry" Text="{Binding Text}" Placeholder="{Binding Placeholder}"/>
+            <Entry x:Name="InputEntry" Text="{Binding Text}" Placeholder="{Binding Placeholder}"
+                   IsPassword="{Binding IsPassword}"/>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <Button Grid.Column="0"
                         Text="{Binding CancelLabel}"
