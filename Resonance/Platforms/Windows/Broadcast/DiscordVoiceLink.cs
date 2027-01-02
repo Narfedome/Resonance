@@ -18,11 +18,14 @@ internal sealed class DiscordVoiceLink : IVoiceLink
 
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ReadyPollInterval = TimeSpan.FromMilliseconds(100);
 
     private DiscordSocketClient? _client;
     private BotSecret? _secret;
     private VoiceConnection? _connection;
+    private volatile SocketSelfUser? _readyUser;
     private volatile string? _lastLogged;
+    private int _leavesInProgress;
 
     public event Action? Dropped;
 
@@ -31,7 +34,22 @@ internal sealed class DiscordVoiceLink : IVoiceLink
         SecretRedactor.Protect(secret);
 
         if (_client is { ConnectionState: ConnectionState.Connected } && _secret?.Reveal() == secret.Reveal())
-            return LoginOutcome.Accepted;
+        {
+            try
+            {
+                await WithinConnectTimeoutAsync(ReadyClientAsync, ct);
+                return LoginOutcome.Accepted;
+            }
+            catch (TimeoutException)
+            {
+                await LogoutAsync();
+                return LoginOutcome.Unreachable;
+            }
+            catch (InvalidOperationException)
+            {
+                // La connexion a coupé pendant l'attente : une nouvelle est ouverte ci-dessous.
+            }
+        }
         await LogoutAsync();
 
         try
@@ -67,10 +85,10 @@ internal sealed class DiscordVoiceLink : IVoiceLink
         return outcome;
     }
 
-    public Task<IReadOnlyList<VoiceChannelRef>> GetChannelsAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<VoiceChannelRef>> GetChannelsAsync(CancellationToken ct)
     {
-        ct.ThrowIfCancellationRequested();
-        var channels = ConnectedClient().Guilds
+        var client = await WithinConnectTimeoutAsync(ReadyClientAsync, ct);
+        return client.Guilds
             .OrderBy(guild => guild.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(guild => guild.Id)
             .SelectMany(guild => guild.VoiceChannels
@@ -79,21 +97,23 @@ internal sealed class DiscordVoiceLink : IVoiceLink
                 .OrderBy(channel => channel.Position)
                 .Select(channel => new VoiceChannelRef(guild.Id, channel.Id, guild.Name, channel.Name)))
             .ToList();
-        return Task.FromResult<IReadOnlyList<VoiceChannelRef>>(channels);
     }
 
     public async Task JoinAsync(VoiceChannelRef channel, CancellationToken ct)
     {
         await LeaveAsync();
-        ct.ThrowIfCancellationRequested();
-
-        var target = ConnectedClient().GetGuild(channel.GuildId)?.GetVoiceChannel(channel.ChannelId)
-            ?? throw new InvalidOperationException("Le bot ne trouve pas ce salon.");
-        var connection = new VoiceConnection(target, () => Dropped?.Invoke());
-        _connection = connection;
         try
         {
-            await connection.OpenAsync().WaitAsync(ConnectTimeout, ct);
+            await WithinConnectTimeoutAsync(async limit =>
+            {
+                var client = await ReadyClientAsync(limit);
+                var target = client.GetGuild(channel.GuildId)?.GetVoiceChannel(channel.ChannelId)
+                    ?? throw new InvalidOperationException("Le bot ne trouve pas ce salon.");
+                var connection = new VoiceConnection(target, () => Dropped?.Invoke());
+                _connection = connection;
+                await connection.OpenAsync().WaitAsync(limit);
+                return connection;
+            }, ct);
         }
         catch
         {
@@ -110,7 +130,18 @@ internal sealed class DiscordVoiceLink : IVoiceLink
         if (Interlocked.Exchange(ref _connection, null) is not { } connection) return;
         // Avant le délai maximal : même si Discord ne répond pas, plus aucune coupure ne sera signalée.
         connection.Release();
-        await WithinCloseTimeoutAsync(nameof(LeaveAsync), connection.CloseAsync);
+        await WithinCloseTimeoutAsync(nameof(LeaveAsync), async () =>
+        {
+            Interlocked.Increment(ref _leavesInProgress);
+            try
+            {
+                await connection.CloseAsync();
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _leavesInProgress);
+            }
+        });
     }
 
     public async Task LogoutAsync()
@@ -126,10 +157,28 @@ internal sealed class DiscordVoiceLink : IVoiceLink
         });
     }
 
-    private DiscordSocketClient ConnectedClient() =>
-        _client is { ConnectionState: ConnectionState.Connected } client
-            ? client
-            : throw new InvalidOperationException("Le bot n'est pas connecté à Discord.");
+    /// <summary>Client connecté dont la liste des serveurs est complète. Lève une exception s'il n'est pas
+    /// connecté, ou s'il se déconnecte pendant l'attente.</summary>
+    private async Task<DiscordSocketClient> ReadyClientAsync(CancellationToken ct)
+    {
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_client is not { ConnectionState: ConnectionState.Connected } client)
+                throw new InvalidOperationException("Le bot n'est pas connecté à Discord.");
+            if (HasAllGuilds(client)) return client;
+            // Pas d'événement à attendre : une session reprise n'émet pas Ready.
+            await Task.Delay(ReadyPollInterval, ct);
+        }
+    }
+
+    /// <summary>
+    /// Après une reconnexion, Discord.Net est « connecté » avant d'avoir reçu les serveurs. Une nouvelle session
+    /// crée un nouvel utilisateur courant, et Ready suit ; une session reprise garde l'utilisateur et les
+    /// serveurs, sans Ready. Le second critère couvre une session coupée avant son Ready, puis reprise.
+    /// </summary>
+    private bool HasAllGuilds(DiscordSocketClient client) =>
+        ReferenceEquals(client.CurrentUser, _readyUser) || client.Guilds.All(guild => guild.IsSynced);
 
     private DiscordSocketClient CreateClient()
     {
@@ -139,19 +188,21 @@ internal sealed class DiscordVoiceLink : IVoiceLink
             EnableVoiceDaveEncryption = true,
             LogLevel = LogSeverity.Warning,
         });
-        client.Log += Log;
+        // LogoutAsync retire le client avant de l'arrêter.
+        client.Log += message => Log(message, stopping: _client != client || Volatile.Read(ref _leavesInProgress) > 0);
         return client;
     }
 
     /// <summary>Accepté une fois la liste des serveurs reçue. Le premier échec est définitif, alors que
     /// Discord.Net réessaierait sans fin, même avec un code refusé.</summary>
-    private static async Task<LoginOutcome> ConnectAsync(DiscordSocketClient client, BotSecret secret)
+    private async Task<LoginOutcome> ConnectAsync(DiscordSocketClient client, BotSecret secret)
     {
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var failed = new TaskCompletionSource<LoginOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.Ready += () =>
         {
+            _readyUser = client.CurrentUser;
             ready.TrySetResult();
             return Task.CompletedTask;
         };
@@ -187,8 +238,11 @@ internal sealed class DiscordVoiceLink : IVoiceLink
         return false;
     }
 
-    private Task Log(LogMessage message)
+    private Task Log(LogMessage message, bool stopping)
     {
+        // Discord.Net journalise comme une erreur l'annulation que cause tout arrêt demandé.
+        if (stopping && IsPlainCancellation(message.Exception)) return Task.CompletedTask;
+
         var text = $"Discord [{message.Source}] {message.Message} {message.Exception}";
         // Un bloc refusé par le chiffrement est signalé 50 fois par seconde : il chasserait le reste du journal.
         if (text != _lastLogged)
@@ -197,6 +251,32 @@ internal sealed class DiscordVoiceLink : IVoiceLink
             CrashLogger.Log(text);
         }
         return Task.CompletedTask;
+    }
+
+    /// <summary>Une annulation qui vient d'un délai dépassé est une vraie erreur.</summary>
+    private static bool IsPlainCancellation(Exception? error)
+    {
+        if (error is not OperationCanceledException) return false;
+        for (var cause = error.InnerException; cause is not null; cause = cause.InnerException)
+        {
+            if (cause is TimeoutException) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Un délai dépassé lève <see cref="TimeoutException"/>, pour le distinguer d'une annulation demandée.</summary>
+    private static async Task<T> WithinConnectTimeoutAsync<T>(Func<CancellationToken, Task<T>> connect, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(ConnectTimeout);
+        try
+        {
+            return await connect(limit.Token);
+        }
+        catch (OperationCanceledException e) when (limit.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            throw new TimeoutException("Discord n'a pas répondu à temps.", e);
+        }
     }
 
     /// <summary>Une fermeture qui échoue ou qui traîne est journalisée et abandonnée : l'arrêt doit aboutir.</summary>
