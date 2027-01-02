@@ -1,3 +1,5 @@
+using Resonance.Services.Broadcast;
+
 namespace Resonance.Services;
 
 /// <summary>Journal fichier minimal actif en Debug ET Release (contrairement à builder.Logging.AddDebug(),
@@ -12,8 +14,11 @@ public static class CrashLogger
     private static readonly string LogPath = Path.Combine(FileSystem.AppDataDirectory, "crash.log");
     private static readonly object Lock = new();
 
+    /// <summary>Seul point d'écriture du journal : les codes secrets y sont masqués, donc aussi dans
+    /// « Nous écrire », qui en joint la fin.</summary>
     public static void Log(string message)
     {
+        message = SecretRedactor.Redact(message);
         System.Diagnostics.Debug.WriteLine($"[CrashLogger] {message}");
         try
         {

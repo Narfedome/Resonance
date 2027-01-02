@@ -164,7 +164,7 @@ Cette annexe relie chaque règle de la spec (`docs/specs/2026-12-02-resonance-de
 
 ## Diffusion Discord (`DIS`)
 
-Règles à livrer par le jalon « diffusion Discord » : aucune n'a encore de test.
+Règles à livrer par le jalon « diffusion Discord » : « à venir » veut dire qu'aucun test ne l'observe encore. Elles ne comptent pas dans le bilan.
 
 | Règle | Tests |
 |---|---|
@@ -178,7 +178,7 @@ Règles à livrer par le jalon « diffusion Discord » : aucune n'a encore de te
 | DIS-08 | à venir |
 | DIS-09 | à venir |
 | DIS-10 | à venir |
-| DIS-11 | à venir |
+| DIS-11 | `BotSecretTests.ToString_HidesTheSecret`, `BotSecretTests.Redact_RemovesAProtectedSecret`, `BotSecretTests.Redact_RemovesEverySecretProtectedSoFar` (en partie : le code protégé sur l'appareil, son absence des packs et le passage de `crash.log` et de « Nous écrire » par ce masquage ne sont pas observés) |
 | DIS-12 | à venir |
 | DIS-13 | à venir |
 
