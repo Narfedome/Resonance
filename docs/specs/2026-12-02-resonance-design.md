@@ -32,7 +32,7 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 
 ## Contraintes
 
-- Appli .NET 10 MAUI : Android, Windows, iOS. Tout est local (SQLite et fichiers dans le dossier de l'appli), sans compte ni serveur.
+- Appli .NET 10 MAUI : Android, Windows, iOS. Tout est local (SQLite et fichiers dans le dossier de l'appli), sans compte ni serveur. Seule la diffusion Discord, facultative, passe par le compte et le bot Discord de l'utilisateur (D12).
 - Les identifiants sont définitifs. Une règle retirée garde son numéro, marqué « retirée » ; une règle nouvelle prend le numéro suivant de sa section.
 - Un jalon qui change un comportement met à jour la règle concernée dans la même PR.
 
@@ -57,6 +57,12 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 - **D9 (2026-12-29)** La scène libre par défaut n'est pas exportée tant qu'elle est vide et jamais renommée : sinon chaque restauration en ajouterait une de plus.
 - **D10 (2026-12-29)** Le format des packs garde sa version. Une ancienne version de l'appli importe donc une nouvelle sauvegarde complète sans ses scènes libres et sans prévenir, mais refuse un pack du niveau « Scènes libres ». Raison : refuser toute la sauvegarde priverait aussi des campagnes et de la bibliothèque. Écarté : une nouvelle version de format, refusée en bloc par les anciennes applis.
 - **D11 (2026-12-29)** Le bilan d'import compte les scènes libres importées, seulement s'il y en a.
+- **D12 (2027-01-02)** Jalon « diffusion Discord » : Resonance diffuse son propre son dans un salon vocal Discord, sur Windows d'abord. La fonction est publique, et chacun crée son propre bot, avec un guide dans l'appli. Raison : le code secret d'un bot commun, livré dans l'appli, pourrait en être extrait, et un relais commun demanderait un serveur. Écarté : une fonction cachée, réservée à l'auteur.
+- **D13 (2027-01-02)** La diffusion se lance et s'arrête par un bouton du mixeur, l'écran ouvert pendant la partie. Écarté : la placer dans les réglages.
+- **D14 (2027-01-02)** Le dernier salon est retenu, parce qu'une table joue presque toujours dans le même. Écarté : le demander à chaque fois.
+- **D15 (2027-01-02)** Pendant l'écoute d'une piste de la bibliothèque, Discord reçoit un silence, pour ne rien dévoiler aux joueurs. Raison : le bot reçoit tout le son de l'appli, sans pouvoir en séparer l'écoute. Écartés : laisser passer l'écoute ; envoyer la scène sans l'écoute, qui demanderait de refaire la lecture du mixeur.
+- **D16 (2027-01-02)** Une coupure de Discord ne touche jamais le son de l'appareil. L'appli réessaie seule pendant une minute, puis arrête la diffusion et prévient.
+- **D17 (2027-01-02)** Le code secret du bot reste sur l'appareil, protégé, hors des packs et du journal d'erreurs. Le bot ne demande que les droits de voir les salons, de s'y connecter et de parler, et il n'écoute pas les joueurs.
 
 ### Choix de Claude
 
@@ -64,6 +70,7 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 - **C2 (2026-12-04)** Les imperfections connues vont dans « Écarts connus » et non dans les règles : elles décrivent l'état actuel, mais un jalon peut les corriger sans qu'on parle de régression.
 - **C3 (2026-12-04)** Les durées et seuils chiffrés (500 ms, 250 ms, 300 ms, 15 pistes par page, plafonds d'import) sont écrits dans les règles : un changement de valeur doit être un choix conscient.
 - **C4 (2026-12-04)** Le mot « chapitre » est celui de l'interface ; le code dit `Session`. La spec emploie « chapitre » (confirmé par D5).
+- **C5 (2027-01-02)** Préfixe `DIS` pour la diffusion Discord, qui a ses propres règles sur deux écrans (mixeur et réglages).
 
 ## Règles
 
@@ -283,9 +290,27 @@ La couverture de chaque règle par les tests est tenue dans `docs/specs/2026-12-
 - **ECR-08** Échec passager (réseau, relais indisponible, trop d'envois) → le message est gardé sur l'appareil et l'utilisateur est prévenu qu'il attend. Refus définitif → le formulaire reste ouvert avec son texte.
 - **ECR-09** Les messages en attente repartent au lancement suivant (voir CAM-14), du plus ancien au plus récent ; le renvoi s'arrête au premier échec passager ; un fichier illisible est retiré de la file ; le renvoi ne bloque jamais le démarrage.
 
+### Diffusion Discord (`DIS`)
+
+Règles décidées le 2027-01-02 (D12 à D17), à livrer par le jalon « diffusion Discord » ; l'appli ne les applique pas encore.
+
+- **DIS-01** Sur Windows, le mixeur a un bouton Discord. Il est absent sur les autres systèmes, et sur un Windows trop ancien pour récupérer le son de l'appli.
+- **DIS-02** Le bouton montre trois états : arrêté, en connexion, en diffusion.
+- **DIS-03** Sans bot enregistré, le bouton ouvre un guide pas à pas : créer le bot chez Discord, coller son code secret, l'inviter sur son serveur. Le guide explique aussi comment couper le bot pour soi seul dans Discord, pour ne pas entendre le son deux fois.
+- **DIS-04** Le premier lancement fait choisir un salon vocal dans une liste. Les suivants rejoignent directement le dernier salon.
+- **DIS-05** Un menu à côté du bouton permet de changer de salon. Si le salon retenu n'existe plus, la liste s'ouvre d'elle-même.
+- **DIS-06** Les joueurs entendent le mixeur tel qu'il sort de l'appareil : volume général, volumes des canaux et canaux coupés compris. Le son continue de sortir sur l'appareil.
+- **DIS-07** Seul le son de Resonance est diffusé, jamais celui des autres programmes.
+- **DIS-08** Pendant l'écoute d'une piste, dans l'onglet Bibliothèque ou dans le sélecteur de piste, le salon reçoit un silence. La diffusion reprend dès que l'écoute s'arrête.
+- **DIS-09** Changer de scène ou d'écran ne coupe pas la diffusion. Fermer l'appli fait sortir le bot du salon.
+- **DIS-10** Si la connexion coupe, l'appli réessaie seule pendant une minute, puis arrête la diffusion et prévient l'utilisateur. Le son sur l'appareil ne s'interrompt pas.
+- **DIS-11** Le code secret du bot est gardé protégé sur l'appareil. Il n'apparaît ni dans un pack, ni dans `crash.log`, ni dans les infos techniques de « Nous écrire ».
+- **DIS-12** Le bot demande seulement à voir les salons, à s'y connecter et à parler. Il n'écoute pas les joueurs.
+- **DIS-13** Dans les réglages, « Oublier ce bot » arrête la diffusion, puis efface le code secret et le salon retenu. L'entrée n'apparaît que si un bot est enregistré.
+
 ### Transverses (`TRV`)
 
-- **TRV-01** Tout est local et fonctionne hors ligne. Seuls « Nous écrire » et le lien de don ont besoin du réseau.
+- **TRV-01** Tout est local et fonctionne hors ligne. Seuls « Nous écrire », le lien de don et la diffusion Discord (D12, à venir) ont besoin du réseau.
 - **TRV-02** Une erreur montrée à l'utilisateur s'affiche dans une boîte avec son message, et est notée avec sa pile d'appel dans `crash.log`.
 - **TRV-03** Les erreurs non gérées et les tâches en échec non observées sont aussi notées dans `crash.log`, plafonné à 512 Ko.
 - **TRV-04** En mode tests de bout en bout, ni visite guidée ni renvoi des messages en attente.

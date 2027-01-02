@@ -73,6 +73,23 @@ Volume propre à un canal, enregistré avec la scène.
 Volume appliqué par-dessus tous les canaux sans modifier le volume de chacun.
 _À éviter_ : master
 
+### Discord
+
+**Diffusion** :
+Envoi du son de Resonance dans un salon vocal Discord, en plus de sa sortie sur l'appareil.
+_À éviter_ : stream, cast, partage
+
+**Bot** :
+Compte automatique que l'utilisateur crée chez Discord et qui joue la diffusion dans le salon.
+
+**Salon** :
+Salon vocal Discord que le bot rejoint pour la diffusion.
+_À éviter_ : canal (Discord), serveur
+
+**Écoute** :
+Lecture d'une piste depuis la bibliothèque, pour la reconnaître, hors de toute scène.
+_À éviter_ : aperçu, préécoute
+
 ### Partage et accueil
 
 **Pack** :
