@@ -112,7 +112,15 @@
 		<PackageReference Include="Discord.Net.WebSocket" Version="3.20.2-resonance.1" />
 		<PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
 		<!-- Épinglé : la 1.3.0 a changé son interface native, et Discord refuse alors chaque membre du salon. -->
-		<PackageReference Include="libdave" Version="[1.2.1.9]" />
+		<PackageReference Include="libdave" Version="[1.2.1.9]" ExcludeAssets="build" GeneratePathProperty="true" />
+		<!-- La DLL est embarquée ici : en Debug, le paquet ajoute aussi ses fichiers Linux et macOS, avec un
+		     antislash en double dans le chemin que makepri refuse (PRI175). -->
+		<Content Include="$(Pkglibdave)\shared\win-x64\native\libdave.dll" Visible="false">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+			<Link>libdave.dll</Link>
+			<TargetPath>libdave.dll</TargetPath>
+		</Content>
 		<PackageReference Include="libsodium" Version="1.0.23" />
 		<PackageReference Include="OpusDotNet.opus.win-x64" Version="1.3.1" />
 		<None Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
