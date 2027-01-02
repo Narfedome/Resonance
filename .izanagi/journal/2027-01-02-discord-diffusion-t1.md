@@ -50,3 +50,6 @@
 - Sécurité, contre-vérification : 1 constat Important confirmé (gravité moyenne), en correction.
 - Task 5 : étape 5 (essai réel, contrôle Android) décochée dans le plan, elle n'est pas encore faite.
 - Round 1, corrections : commits 31b4927 (salons visibles), 8e0b577 (commit de Discord.Net fixé), ba2e56e (tests). `scripts/check.sh --host` vert, 351 tests.
+- Round 2 : 0 Important sur les trois axes, 1 Nit. Revue convergée en 2 tours, niveau high.
+- Nit laissé à la tâche 8, qui change `RunAsync` : le commentaire de `BroadcastSessionTests.cs:76-77` n'est vrai que tant que `RunAsync` n'attend rien après la sortie du salon.
+- Essai réel, à contrôler en plus : un salon privé pour le bot n'apparaît pas dans la liste.
