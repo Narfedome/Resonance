@@ -56,3 +56,5 @@
 - Contrôle Android sur l'émulateur `r8test` : mixeur avant et après la tranche, 0 pixel de différence hors barre d'état ; les trois boutons répondent sans plantage. Reste l'essai réel sur Windows.
 - Essai réel sur Windows par l'utilisateur, le 2027-01-02 : « Oui, ça marche ». Pas de détail donné sur le salon privé ni sur le retour à l'onglet Campagnes.
 Slice 1: merged, 2 review rounds, level high
+- CI de la PR 83 rouge, « Build Windows » en Debug : le paquet libdave ajoute ses fichiers Linux et macOS avec un chemin `\\` que makepri refuse. Reproduit sur une copie propre, invisible dans un dossier déjà compilé et en Release. Correction confiée à l'implémenteur. Leçon : essayer la commande de la CI depuis une copie propre quand une tâche ajoute un paquet natif.
+- Correction CI : c1d79f3, Debug vert sur une copie propre, sorties Release, installeur et MSIX contrôlées.
