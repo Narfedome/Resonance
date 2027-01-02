@@ -105,6 +105,19 @@
 		<PackageReference Include="TagLibSharp" Version="2.3.0" />
 	</ItemGroup>
 
+	<!-- Diffusion Discord, sur Windows seulement : les autres cibles n'embarquent aucun de ces paquets. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<!-- Paquet local (tools/discord-net/packages, cf. nuget.config) : la 3.20.2 publiée échoue au
+		     chiffrement vocal DAVE sans les PR 3288 et 3306, cf. tools/discord-net/README.md. -->
+		<PackageReference Include="Discord.Net.WebSocket" Version="3.20.2-resonance.1" />
+		<PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
+		<!-- Épinglé : la 1.3.0 a changé son interface native, et Discord refuse alors chaque membre du salon. -->
+		<PackageReference Include="libdave" Version="[1.2.1.9]" />
+		<PackageReference Include="libsodium" Version="1.0.23" />
+		<PackageReference Include="OpusDotNet.opus.win-x64" Version="1.3.1" />
+		<None Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<ItemGroup>
 	  <MauiXaml Update="Components\TrackButton\TrackButtonView.xaml">
 	    <Generator>MSBuild:Compile</Generator>
